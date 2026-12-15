@@ -522,22 +522,27 @@ class FanCurve {
   /// Interpolate duty% for a given temperature.
   int dutyForTemp(int temp) {
     if (points.isEmpty) return 50;
-    if (points.length == 1) return points[0].duty;
 
-    if (temp <= points.first.temp) return points.first.duty;
-    if (temp >= points.last.temp) return points.last.duty;
+    // Profiles may be hand-authored or imported unordered. Sort a copy so a
+    // descending/misordered curve cannot invert the interpolation boundaries.
+    final sorted = [...points]..sort((a, b) => a.temp.compareTo(b.temp));
+    int boundedDuty(int value) => value.clamp(0, 100);
 
-    for (int i = 0; i < points.length - 1; i++) {
-      final lo = points[i];
-      final hi = points[i + 1];
+    if (sorted.length == 1) return boundedDuty(sorted[0].duty);
+    if (temp <= sorted.first.temp) return boundedDuty(sorted.first.duty);
+    if (temp >= sorted.last.temp) return boundedDuty(sorted.last.duty);
+
+    for (int i = 0; i < sorted.length - 1; i++) {
+      final lo = sorted[i];
+      final hi = sorted[i + 1];
       if (temp >= lo.temp && temp <= hi.temp) {
-        if (hi.temp == lo.temp) return lo.duty;
+        if (hi.temp == lo.temp) return boundedDuty(lo.duty);
         final fraction = (temp - lo.temp) / (hi.temp - lo.temp);
-        return (lo.duty + (hi.duty - lo.duty) * fraction).round();
+        return boundedDuty((lo.duty + (hi.duty - lo.duty) * fraction).round());
       }
     }
 
-    return points.last.duty;
+    return boundedDuty(sorted.last.duty);
   }
 }
 
