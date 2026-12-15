@@ -241,6 +241,10 @@ foreach ($line in $input) {
   List<String> get availableMethods => List.unmodifiable(_availableMethods);
 
   int _seqCounter = 0;
+  static final RegExp _methodNamePattern = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$');
+
+  static bool _isValidMethodName(String method) =>
+      _methodNamePattern.hasMatch(method) && method.length <= 100;
 
   /// PowerShell expects -EncodedCommand as UTF-16LE base64. Encoding scripts
   /// directly avoids predictable temp-file script execution on multi-user hosts.
@@ -339,6 +343,7 @@ foreach ($line in $input) {
 
       _available = true;
       _ready = true;
+      _reconnectCount = 0;
       return true;
     } catch (e) {
       _available = false;
@@ -400,7 +405,7 @@ foreach ($line in $input) {
 
   /// Read a single WMI method. Returns the uint32 data value, or null on error.
   Future<int?> read(String method) async {
-    if (!_ready) return null;
+    if (!_ready || !_isValidMethodName(method)) return null;
     final seq = ++_seqCounter;
     final resp = await _sendRaw('READ:$seq:$method');
     if (resp == null || resp['ok'] != true) {
@@ -414,7 +419,7 @@ foreach ($line in $input) {
 
   /// Write a WMI method with uint32 data. Returns true on success.
   Future<bool> write(String method, int data) async {
-    if (!_ready) return false;
+    if (!_ready || !_isValidMethodName(method) || data < 0 || data > 0xFFFFFFFF) return false;
     final seq = ++_seqCounter;
     final resp = await _sendRaw('WRITE:$seq:$method:$data');
     if (resp == null || resp['ok'] != true) {
@@ -427,7 +432,7 @@ foreach ($line in $input) {
 
   /// Batch read multiple WMI methods in a single round-trip.
   Future<Map<String, int>?> batchRead(List<String> methods) async {
-    if (!_ready || methods.isEmpty) return null;
+    if (!_ready || methods.isEmpty || methods.length > 100 || !methods.every(_isValidMethodName)) return null;
     final seq = ++_seqCounter;
     final methodStr = methods.join(',');
     final resp = await _sendRaw('BATCH:$seq:$methodStr');
