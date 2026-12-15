@@ -19,11 +19,10 @@ class WmiService {
   static const _maxReconnects = 3;
 
   Process? _process;
-  String? _checkScriptPath;
-  String? _cmdScriptPath;
 
   // Response handling
   Completer<Map<String, dynamic>>? _pendingResponse;
+  int? _pendingSeq;
   static const _responseTimeout = Duration(seconds: 8);
 
   // Stats
@@ -243,6 +242,17 @@ foreach ($line in $input) {
 
   int _seqCounter = 0;
 
+  /// PowerShell expects -EncodedCommand as UTF-16LE base64. Encoding scripts
+  /// directly avoids predictable temp-file script execution on multi-user hosts.
+  static String _encodedPowerShell(String script) {
+    final bytes = <int>[];
+    for (final unit in script.codeUnits) {
+      bytes.add(unit & 0xff);
+      bytes.add((unit >> 8) & 0xff);
+    }
+    return base64Encode(bytes);
+  }
+
   /// Initialize: check WMI, start command process.
   Future<bool> initialize() async {
     if (_initialized) return _available;
@@ -253,21 +263,11 @@ foreach ($line in $input) {
   /// Internal: start (or restart) the PowerShell process.
   Future<bool> _startProcess() async {
     try {
-      final tempDir = Directory.systemTemp;
-
-      // Write scripts to temp
-      final checkFile = File('${tempDir.path}\\lc_wmi_check.ps1');
-      await checkFile.writeAsString(_checkScript);
-      _checkScriptPath = checkFile.path;
-
-      final cmdFile = File('${tempDir.path}\\lc_wmi_cmd.ps1');
-      await cmdFile.writeAsString(_cmdScript);
-      _cmdScriptPath = cmdFile.path;
-
-      // Run check script
+      // Run check script directly without writing executable PowerShell to
+      // predictable temporary filenames.
       final checkResult = await Process.run('powershell', [
         '-NoProfile', '-NoLogo', '-ExecutionPolicy', 'Bypass',
-        '-File', _checkScriptPath!,
+        '-EncodedCommand', _encodedPowerShell(_checkScript),
       ]).timeout(const Duration(seconds: 15), onTimeout: () {
         return ProcessResult(0, 1, 'HWTIMEOUT', '');
       });
@@ -295,8 +295,8 @@ foreach ($line in $input) {
         '-NoLogo',
         '-ExecutionPolicy',
         'Bypass',
-        '-File',
-        _cmdScriptPath!,
+        '-EncodedCommand',
+        _encodedPowerShell(_cmdScript),
       ]);
 
       // Listen to stdout for JSON responses
@@ -354,7 +354,9 @@ foreach ($line in $input) {
     if (line.trim().isEmpty) return;
     try {
       final json = jsonDecode(line) as Map<String, dynamic>;
-      if (_pendingResponse != null && !_pendingResponse!.isCompleted) {
+      if (_pendingResponse != null &&
+          !_pendingResponse!.isCompleted &&
+          json['seq'] == _pendingSeq) {
         _pendingResponse!.complete(json);
       }
     } catch (_) {
@@ -362,7 +364,7 @@ foreach ($line in $input) {
     }
   }
 
-  /// Send a raw command string and wait for JSON response.
+  /// Send a raw command string and wait for its matching JSON response.
   Future<Map<String, dynamic>?> _sendRaw(String cmd) async {
     if (_process == null) return null;
 
@@ -371,22 +373,28 @@ foreach ($line in $input) {
       return null;
     }
 
-    _pendingResponse = Completer<Map<String, dynamic>>();
+    final pending = Completer<Map<String, dynamic>>();
+    _pendingResponse = pending;
+    final parts = cmd.split(':');
+    _pendingSeq = parts.length > 1 ? int.tryParse(parts[1]) : null;
 
     try {
       _process!.stdin.writeln(cmd);
       await _process!.stdin.flush();
 
-      final result = await _pendingResponse!.future
-          .timeout(_responseTimeout, onTimeout: () {
+      final result = await pending.future.timeout(_responseTimeout, onTimeout: () {
         _totalErrors++;
         return <String, dynamic>{'ok': false, 'error': 'Timeout'};
       });
       return result;
     } catch (e) {
-      _pendingResponse = null;
       _totalErrors++;
       return null;
+    } finally {
+      if (identical(_pendingResponse, pending)) {
+        _pendingResponse = null;
+        _pendingSeq = null;
+      }
     }
   }
 
@@ -466,13 +474,5 @@ foreach ($line in $input) {
       _process?.kill();
     } catch (_) {}
     _process = null;
-
-    for (final path in [_checkScriptPath, _cmdScriptPath]) {
-      if (path != null) {
-        try {
-          File(path).deleteSync();
-        } catch (_) {}
-      }
-    }
   }
 }
