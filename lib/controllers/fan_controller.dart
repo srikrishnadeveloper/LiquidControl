@@ -234,7 +234,13 @@ class FanController {
         // the previous fixed/curve mode active here would re-enter manual fan
         // control as soon as the temperature oscillated a few degrees downward.
         _mode = FanMode.auto_;
-        await _resetToAuto();
+      }
+      // Keep retrying every control cycle while the thermal emergency lasts.
+      // A single failed WMI write must not leave the fans stuck in manual mode.
+      final autoOk = await _resetToAuto();
+      if (!autoOk) {
+        _statusMessage = 'CRITICAL TEMP! Auto reset failed; retrying. '
+            'CPU:${snap.cpuTemp}C GPU:${snap.gpuTemp}C';
       }
       return;
     }
