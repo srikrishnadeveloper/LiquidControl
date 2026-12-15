@@ -24,6 +24,7 @@ class WmiService {
   Completer<Map<String, dynamic>>? _pendingResponse;
   int? _pendingSeq;
   static const _responseTimeout = Duration(seconds: 8);
+  Future<void> _commandQueue = Future<void>.value();
 
   // Stats
   int _totalReads = 0;
@@ -369,14 +370,18 @@ foreach ($line in $input) {
     }
   }
 
-  /// Send a raw command string and wait for its matching JSON response.
-  Future<Map<String, dynamic>?> _sendRaw(String cmd) async {
-    if (_process == null) return null;
+  /// Serialize command access to the single persistent PowerShell process.
+  /// Without this queue, a fan write requested while a sensor batch was in
+  /// flight was silently dropped because only one response waiter could exist.
+  Future<Map<String, dynamic>?> _sendRaw(String cmd) {
+    final operation = _commandQueue.then((_) => _sendRawExclusive(cmd));
+    _commandQueue = operation.then((_) {}, onError: (_) {});
+    return operation;
+  }
 
-    // Skip if previous request still pending
-    if (_pendingResponse != null && !_pendingResponse!.isCompleted) {
-      return null;
-    }
+  /// Send a raw command string and wait for its matching JSON response.
+  Future<Map<String, dynamic>?> _sendRawExclusive(String cmd) async {
+    if (_process == null) return null;
 
     final pending = Completer<Map<String, dynamic>>();
     _pendingResponse = pending;
