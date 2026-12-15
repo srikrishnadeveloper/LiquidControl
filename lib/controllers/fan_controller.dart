@@ -230,6 +230,10 @@ class FanController {
         _monitor.sessionStats.safetyTrips++;
         _statusMessage = 'CRITICAL TEMP! Resetting to auto. '
             'CPU:${snap.cpuTemp}C GPU:${snap.gpuTemp}C';
+        // Stay in auto until the user explicitly chooses another mode. Leaving
+        // the previous fixed/curve mode active here would re-enter manual fan
+        // control as soon as the temperature oscillated a few degrees downward.
+        _mode = FanMode.auto_;
         await _resetToAuto();
       }
       return;
@@ -268,15 +272,25 @@ class FanController {
     duty = duty.clamp(minimumDuty, 100);
     _targetDuty = duty;
 
-    // Hysteresis: skip if change is too small
+    // Hysteresis: skip small duty changes, but prove WMI is still responsive
+    // occasionally. Otherwise a stable fan speed would falsely trip the
+    // no-successful-write watchdog after 30 seconds.
     if (_lastAppliedDuty >= 0 &&
         (duty - _lastAppliedDuty).abs() < hysteresis) {
+      final sinceSuccess = DateTime.now().difference(_lastSuccessfulWrite);
+      if (sinceSuccess > watchdogTimeout ~/ 2 && await _wmi.ping()) {
+        _lastSuccessfulWrite = DateTime.now();
+      }
       return;
     }
 
     // Ensure EC is in MANUAL mode before writing the duty (SetFanAutoDuty: 1 = Manual, 0 = Auto)
     if (_lastAppliedDuty < 0) {
-      await _wmi.write('SetFanAutoDuty', 1);
+      final manualModeOk = await _wmi.write('SetFanAutoDuty', 1);
+      if (!manualModeOk) {
+        _statusMessage = 'Failed to enable manual fan control';
+        return;
+      }
     }
 
     final ok = await _wmi.write('SetFanDuty', duty);

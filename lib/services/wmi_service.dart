@@ -124,6 +124,8 @@ foreach ($line in $input) {
         elseif ($verb -eq 'WRITE') {
             $methodName = $parts[2]
             [uint32]$data = [uint32]$parts[3]
+            $writeOk = $false
+            $writeError = ''
             try {
                 $inP = $wmiClass.GetMethodParameters($methodName)
                 if ($inP -and $inP.Properties['Data']) {
@@ -132,12 +134,22 @@ foreach ($line in $input) {
                 } else {
                     $instance.$methodName($data) | Out-Null
                 }
+                $writeOk = $true
             } catch {
+                $writeError = $_.Exception.Message
                 try {
                     $instance.$methodName($data) | Out-Null
-                } catch {}
+                    $writeOk = $true
+                    $writeError = ''
+                } catch {
+                    if ($writeError) { $writeError = "$writeError; $($_.Exception.Message)" } else { $writeError = $_.Exception.Message }
+                }
             }
-            $resp = @{seq=$seq; ok=$true; method=$methodName; wrote=$true} | ConvertTo-Json -Compress
+            if ($writeOk) {
+                $resp = @{seq=$seq; ok=$true; method=$methodName; wrote=$true} | ConvertTo-Json -Compress
+            } else {
+                $resp = @{seq=$seq; ok=$false; method=$methodName; wrote=$false; error=$writeError} | ConvertTo-Json -Compress
+            }
             [Console]::Out.WriteLine($resp)
             [Console]::Out.Flush()
         }
