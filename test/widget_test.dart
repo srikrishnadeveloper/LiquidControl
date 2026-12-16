@@ -4,9 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_control/main.dart';
 
 void main() {
-  testWidgets('LiquidControlApp smoke test', (WidgetTester tester) async {
+  testWidgets('shows loading then a clear unsupported-platform error outside Windows demo mode', (WidgetTester tester) async {
     await tester.pumpWidget(const LiquidControlApp());
-    // App should start and show a loading indicator
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('WMI Not Available'), findsOneWidget);
+    expect(find.textContaining('Windows Clevo WMI is required'), findsOneWidget);
   });
 }

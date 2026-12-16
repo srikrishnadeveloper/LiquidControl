@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// Low-level WMI communication service using a persistent PowerShell process.
 ///
@@ -11,6 +14,10 @@ import 'dart:io';
 /// which silently fails on this hardware returning garbage data).
 /// Uses `$instance.PSBase.InvokeMethod` for writes (with input params).
 class WmiService {
+  /// Explicit compile-time review mode for demos and documentation captures.
+  /// Production builds leave this false and continue using the real WMI bridge.
+  static const bool isDemoMode = bool.fromEnvironment('LIQUID_DEMO');
+
   bool _initialized = false;
   bool _available = false;
   bool _ready = false;
@@ -242,6 +249,9 @@ foreach ($line in $input) {
   List<String> get availableMethods => List.unmodifiable(_availableMethods);
 
   int _seqCounter = 0;
+  int _demoDuty = 52;
+  bool _demoManualControl = false;
+  int _demoPerformanceMode = 0;
   static final RegExp _methodNamePattern = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$');
 
   static bool _isValidMethodName(String method) =>
@@ -262,6 +272,23 @@ foreach ($line in $input) {
   Future<bool> initialize() async {
     if (_initialized) return _available;
     _initialized = true;
+
+    if (isDemoMode) {
+      _available = true;
+      _ready = true;
+      _availableMethods = [
+        'Fan1Info','Fan2Info','GetFan12RPM','GetCPUFANDuty','GetVGA1FANDuty',
+        'GetFANCount','GetFanStatus','GetCPUFANControl','GetCPUPerformance'
+      ];
+      return true;
+    }
+
+    if (kIsWeb || !Platform.isWindows) {
+      _available = false;
+      _lastError = 'Windows Clevo WMI is required. Build with --dart-define=LIQUID_DEMO=true for interface review.';
+      return false;
+    }
+
     return _startProcess();
   }
 
@@ -425,6 +452,14 @@ foreach ($line in $input) {
   /// Write a WMI method with uint32 data. Returns true on success.
   Future<bool> write(String method, int data) async {
     if (!_ready || !_isValidMethodName(method) || data < 0 || data > 0xFFFFFFFF) return false;
+    if (isDemoMode) {
+      if (method == 'SetFanDuty') _demoDuty = data.clamp(0, 100);
+      if (method == 'SetFanAutoDuty') _demoManualControl = data == 1;
+      if (method == 'SetCPUPerformance') _demoPerformanceMode = data.clamp(0, 2);
+      _totalWrites++;
+      _lastSuccessfulRead = DateTime.now();
+      return true;
+    }
     final seq = ++_seqCounter;
     final resp = await _sendRaw('WRITE:$seq:$method:$data');
     if (resp == null || resp['ok'] != true) {
@@ -437,6 +472,40 @@ foreach ($line in $input) {
 
   /// Batch read multiple WMI methods in a single round-trip.
   Future<Map<String, int>?> batchRead(List<String> methods) async {
+    if (isDemoMode && _ready && _available && methods.isNotEmpty) {
+      _totalReads += methods.length;
+      _lastSuccessfulRead = DateTime.now();
+      final seconds = DateTime.now().millisecondsSinceEpoch / 1000;
+      final slowWave = math.sin(seconds / 9);
+      final fastWave = math.sin(seconds / 2.7);
+      final duty = _demoManualControl
+          ? _demoDuty
+          : (52 + slowWave * 4).round().clamp(30, 70);
+      final coolingDelta = (duty - 52) * 0.055;
+      final cpuTemp = (58 + slowWave * 2 - coolingDelta).round().clamp(35, 95);
+      final gpuTemp = (54 + math.cos(seconds / 10) * 1.7 - coolingDelta * 0.8).round().clamp(35, 95);
+      final fan1Duty = duty.clamp(0, 100);
+      final fan2Duty = (duty - 4 + fastWave).round().clamp(20, 100);
+      final fan1RpmUnits = ((fan1Duty * 46 + fastWave * 90) / 16).round().clamp(0, 500);
+      final fan2RpmUnits = ((fan2Duty * 45 + slowWave * 80) / 16).round().clamp(0, 500);
+      final fan1Raw = (cpuTemp << 16) | (fan1Duty << 8) | 100;
+      final fan2Raw = (gpuTemp << 16) | (fan2Duty << 8) | 100;
+      final rpmRaw = (fan1RpmUnits << 16) | fan2RpmUnits;
+      // Keep review telemetry believable: real WMI round trips are measurable,
+      // so simulated reads include a small variable latency as well.
+      await Future<void>.delayed(Duration(milliseconds: 10 + ((fastWave + 1) * 5).round()));
+      return {
+        'Fan1Info': fan1Raw,
+        'Fan2Info': fan2Raw,
+        'GetFan12RPM': rpmRaw,
+        'GetCPUFANDuty': fan1Duty,
+        'GetVGA1FANDuty': fan2Duty,
+        'GetFANCount': 2,
+        'GetFanStatus': 1,
+        'GetCPUFANControl': _demoManualControl ? 1 : 0,
+        'GetCPUPerformance': _demoPerformanceMode,
+      };
+    }
     if (!_ready || methods.isEmpty || methods.length > 100 || !methods.every(_isValidMethodName)) return null;
     final seq = ++_seqCounter;
     final methodStr = methods.join(',');
@@ -456,6 +525,32 @@ foreach ($line in $input) {
 
   /// Read battery data from multiple WMI classes in one round-trip.
   Future<Map<String, dynamic>?> readBattery() async {
+    if (isDemoMode && _ready && _available) {
+      return {
+        'estimatedChargePercent': 76,
+        'batteryStatus': 2,
+        'availability': 3,
+        'name': 'G5 MF Battery',
+        'chemistry': 6,
+        'status': 'OK',
+        'charging': true,
+        'discharging': false,
+        'powerOnline': true,
+        'critical': false,
+        'remainingCapacityMWh': 41000,
+        'voltageMV': 12600,
+        'chargeRateMW': 28500,
+        'dischargeRateMW': 0,
+        'fullChargedCapacityMWh': 54000,
+        'designedCapacityMWh': 62000,
+        'deviceName': 'Clevo Li-ion',
+        'manufactureName': 'Clevo',
+        'serialNumber': 'DEMO',
+        'uniqueID': 'DEMO',
+        'technology': 1,
+        'cycleCount': 214,
+      };
+    }
     if (!_ready) return null;
     final seq = ++_seqCounter;
     final resp = await _sendRaw('BATTERY:$seq');

@@ -14,6 +14,23 @@ This repository represents a unified, complete developer and power-user toolkit:
 
 ---
 
+# Web review demo
+
+The production dashboard is Windows-only because it communicates with the laptop through Clevo WMI. For documentation, portfolio review, and UI testing on non-Windows machines, the Flutter interface can be built in an explicit simulated-telemetry mode:
+
+```bash
+flutter build web --release --dart-define=LIQUID_DEMO=true
+```
+
+`LIQUID_DEMO=true` labels the interface with **DEMO DATA**, simulates temperatures/RPM/duty/battery telemetry and measurable read latency, and accepts fan/RGB writes only in memory so reviewers can exercise the control workflow without hardware. Production Windows builds omit the flag and continue to use the real persistent PowerShell WMI bridge; without the flag, non-Windows/web runs fail closed with a clear unsupported-platform message instead of pretending hardware is present.
+
+```bash
+flutter test
+flutter test --dart-define=LIQUID_DEMO=true test/demo_mode_test.dart
+```
+
+---
+
 # 1. Reverse Engineering the Clevo WMI Class
 
 Developing custom hardware controllers for laptops requires understanding how modern operating systems communicate with motherboard firmware. On Windows, this bridge is typically established via **WMI (Windows Management Instrumentation)** which maps motherboard ACPI namespaces directly into the OS namespace.

@@ -211,6 +211,18 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: Row(
         children: [
           Text('LIQUID CONTROL', style: _titleStyle),
+          if (WmiService.isDemoMode) ...[
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFF44DDFF).withValues(alpha: 0.12),
+                border: Border.all(color: const Color(0xFF44DDFF).withValues(alpha: 0.45)),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text('DEMO DATA', style: _tinyStyle.copyWith(color: const Color(0xFF44DDFF), fontWeight: FontWeight.w700)),
+            ),
+          ],
           const Spacer(),
           // Quick stats in header
           _headerStat('CPU', '${_snap.cpuTemp}C', _tempColor(_snap.cpuTemp)),
