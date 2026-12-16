@@ -62,6 +62,7 @@ class FanController {
   // Control loop
   StreamSubscription<SystemSnapshot>? _monitorSub;
   Timer? _controlTimer;
+  bool _controlInProgress = false;
   static const _controlInterval = Duration(milliseconds: 1000);
 
   // Status
@@ -126,8 +127,14 @@ class FanController {
     _monitorSub?.cancel();
     _controlTimer?.cancel();
 
-    // Control loop runs every second
-    _controlTimer = Timer.periodic(_controlInterval, (_) => _controlCycle());
+    // Control loop nominally runs every second, but a slow WMI/PowerShell
+    // round trip must not queue overlapping hardware writes. Skipping a tick
+    // is safer than building an unbounded backlog of fan commands.
+    _controlTimer = Timer.periodic(_controlInterval, (_) {
+      if (_controlInProgress) return;
+      _controlInProgress = true;
+      _controlCycle().whenComplete(() => _controlInProgress = false);
+    });
 
     // Watchdog checks every 10 seconds
     _watchdogTimer?.cancel();
