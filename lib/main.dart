@@ -259,6 +259,26 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
+  // Two cards side-by-side on wide layouts, stacked on narrow ones — the
+  // desktop-first fixed rows overflowed horizontally on phones, clipping the
+  // second card and overlapping stats.
+  Widget _responsivePair(Widget first, Widget second) {
+    return LayoutBuilder(builder: (context, constraints) {
+      if (constraints.maxWidth < 620) {
+        return Column(children: [
+          first,
+          const SizedBox(height: 12),
+          second,
+        ]);
+      }
+      return Row(children: [
+        Expanded(child: first),
+        const SizedBox(width: 12),
+        Expanded(child: second),
+      ]);
+    });
+  }
+
   // ═══════════════════════════════════════════════════════════════
   //  TAB 1: OVERVIEW
   // ═══════════════════════════════════════════════════════════════
@@ -272,32 +292,26 @@ class _DashboardScreenState extends State<DashboardScreen>
           // TEMPERATURES
           Text('TEMPERATURES', style: _sectionStyle),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(child: _tempCard('CPU', _snap.cpuTemp,
-                  _monitor.history.cpuTemp, _monitor.cpuThermal)),
-              const SizedBox(width: 12),
-              Expanded(child: _tempCard('GPU', _snap.gpuTemp,
-                  _monitor.history.gpuTemp, _monitor.gpuThermal)),
-            ],
+          _responsivePair(
+            _tempCard('CPU', _snap.cpuTemp,
+                _monitor.history.cpuTemp, _monitor.cpuThermal),
+            _tempCard('GPU', _snap.gpuTemp,
+                _monitor.history.gpuTemp, _monitor.gpuThermal),
           ),
           const SizedBox(height: 16),
 
           // FAN SPEEDS
           Text('FAN SPEEDS', style: _sectionStyle),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(child: _fanCard('FAN 1 (CPU)', _snap.fan1RPM,
-                  _snap.fan1Duty, _snap.fan1MaxDuty,
-                  _monitor.history.fan1RPM, _monitor.history.fan1Duty,
-                  _monitor.fan1Efficiency)),
-              const SizedBox(width: 12),
-              Expanded(child: _fanCard('FAN 2 (GPU)', _snap.fan2RPM,
-                  _snap.fan2Duty, _snap.fan2MaxDuty,
-                  _monitor.history.fan2RPM, _monitor.history.fan2Duty,
-                  _monitor.fan2Efficiency)),
-            ],
+          _responsivePair(
+            _fanCard('FAN 1 (CPU)', _snap.fan1RPM,
+                _snap.fan1Duty, _snap.fan1MaxDuty,
+                _monitor.history.fan1RPM, _monitor.history.fan1Duty,
+                _monitor.fan1Efficiency),
+            _fanCard('FAN 2 (GPU)', _snap.fan2RPM,
+                _snap.fan2Duty, _snap.fan2MaxDuty,
+                _monitor.history.fan2RPM, _monitor.history.fan2Duty,
+                _monitor.fan2Efficiency),
           ),
           const SizedBox(height: 16),
 
