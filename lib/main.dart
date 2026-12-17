@@ -113,7 +113,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       _monitor.start();
       _fanCtrl.start();
       _monitor.pollBatteryNow();
-      
+
       // Initialize keyboard RGB brightness to default
       _applyKeyboardBrightness(_rgbBright.round());
       _startRgbEffect('Static');
@@ -136,8 +136,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       body: _initializing
           ? const Center(child: CircularProgressIndicator())
           : !_wmiAvailable
-              ? _buildError()
-              : _buildDashboard(),
+          ? _buildError()
+          : _buildDashboard(),
     );
   }
 
@@ -173,7 +173,10 @@ class _DashboardScreenState extends State<DashboardScreen>
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white38,
             indicatorColor: const Color(0xFF44DDFF),
-            labelStyle: GoogleFonts.saira(fontSize: 11, fontWeight: FontWeight.w600),
+            labelStyle: GoogleFonts.saira(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
             tabs: const [
               Tab(text: 'OVERVIEW'),
               Tab(text: 'FAN CONTROL'),
@@ -213,7 +216,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF14181F),
-        title: Text('LiquidControl — live demo', style: _titleStyle.copyWith(fontSize: 16)),
+        title: Text(
+          'LiquidControl — live demo',
+          style: _titleStyle.copyWith(fontSize: 16),
+        ),
         content: Text(
           'LiquidControl is a Windows desktop app that directly controls '
           'Clevo/Tongfang laptop hardware: per-fan curves, thermal telemetry, '
@@ -227,7 +233,10 @@ class _DashboardScreenState extends State<DashboardScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Explore', style: TextStyle(color: Color(0xFF44DDFF))),
+            child: const Text(
+              'Explore',
+              style: TextStyle(color: Color(0xFF44DDFF)),
+            ),
           ),
         ],
       ),
@@ -235,46 +244,73 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _buildHeader() {
+    final compact = MediaQuery.sizeOf(context).width < 700;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 12 : 16,
+        vertical: 10,
+      ),
       color: Colors.white.withValues(alpha: 0.02),
       child: Row(
         children: [
-          Text('LIQUID CONTROL', style: _titleStyle),
+          Text(
+            'LIQUID CONTROL',
+            style: compact
+                ? _titleStyle.copyWith(fontSize: 14, letterSpacing: 1.8)
+                : _titleStyle,
+          ),
           if (WmiService.isDemoMode) ...[
-            const SizedBox(width: 10),
+            SizedBox(width: compact ? 6 : 10),
             GestureDetector(
               onTap: () => _showDemoInfo(context),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 5 : 7,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF44DDFF).withValues(alpha: 0.12),
-                  border: Border.all(color: const Color(0xFF44DDFF).withValues(alpha: 0.45)),
+                  border: Border.all(
+                    color: const Color(0xFF44DDFF).withValues(alpha: 0.45),
+                  ),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Text('DEMO DATA ⓘ', style: _tinyStyle.copyWith(color: const Color(0xFF44DDFF), fontWeight: FontWeight.w700)),
+                child: Text(
+                  'DEMO DATA ⓘ',
+                  style: _tinyStyle.copyWith(
+                    color: const Color(0xFF44DDFF),
+                    fontWeight: FontWeight.w700,
+                    fontSize: compact ? 7.5 : 9,
+                  ),
+                ),
               ),
             ),
           ],
           const Spacer(),
-          // Quick stats in header
           _headerStat('CPU', '${_snap.cpuTemp}C', _tempColor(_snap.cpuTemp)),
-          const SizedBox(width: 12),
+          SizedBox(width: compact ? 8 : 12),
           _headerStat('GPU', '${_snap.gpuTemp}C', _tempColor(_snap.gpuTemp)),
-          const SizedBox(width: 12),
-          _headerStat('F1', '${_snap.fan1RPM}', const Color(0xFF44DDFF)),
-          const SizedBox(width: 12),
-          _headerStat('F2', '${_snap.fan2RPM}', const Color(0xFF44DDFF)),
-          const SizedBox(width: 12),
-          _headerStat('BAT', '${_bat.estimatedChargePercent}%',
-              _batteryColor(_bat.estimatedChargePercent, _bat.charging)),
-          const SizedBox(width: 16),
-          Text(
-            '${_formatDuration(_monitor.uptime)} | '
-            'Polls:${_monitor.snapshotCount} | '
-            '${_snap.pollDurationMs}ms',
-            style: _tinyStyle,
+          if (!compact) ...[
+            const SizedBox(width: 12),
+            _headerStat('F1', '${_snap.fan1RPM}', const Color(0xFF44DDFF)),
+            const SizedBox(width: 12),
+            _headerStat('F2', '${_snap.fan2RPM}', const Color(0xFF44DDFF)),
+          ],
+          SizedBox(width: compact ? 8 : 12),
+          _headerStat(
+            'BAT',
+            '${_bat.estimatedChargePercent}%',
+            _batteryColor(_bat.estimatedChargePercent, _bat.charging),
           ),
+          if (!compact) ...[
+            const SizedBox(width: 16),
+            Text(
+              '${_formatDuration(_monitor.uptime)} | '
+              'Polls:${_monitor.snapshotCount} | '
+              '${_snap.pollDurationMs}ms',
+              style: _tinyStyle,
+            ),
+          ],
         ],
       ),
     );
@@ -284,9 +320,15 @@ class _DashboardScreenState extends State<DashboardScreen>
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(value, style: TextStyle(
-            color: color, fontSize: 13, fontWeight: FontWeight.w700,
-            fontFeatures: const [FontFeature.tabularFigures()])),
+        Text(
+          value,
+          style: TextStyle(
+            color: color,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
         Text(label, style: _tinyStyle.copyWith(fontSize: 8)),
       ],
     );
@@ -296,20 +338,20 @@ class _DashboardScreenState extends State<DashboardScreen>
   // desktop-first fixed rows overflowed horizontally on phones, clipping the
   // second card and overlapping stats.
   Widget _responsivePair(Widget first, Widget second) {
-    return LayoutBuilder(builder: (context, constraints) {
-      if (constraints.maxWidth < 620) {
-        return Column(children: [
-          first,
-          const SizedBox(height: 12),
-          second,
-        ]);
-      }
-      return Row(children: [
-        Expanded(child: first),
-        const SizedBox(width: 12),
-        Expanded(child: second),
-      ]);
-    });
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 620) {
+          return Column(children: [first, const SizedBox(height: 12), second]);
+        }
+        return Row(
+          children: [
+            Expanded(child: first),
+            const SizedBox(width: 12),
+            Expanded(child: second),
+          ],
+        );
+      },
+    );
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -326,10 +368,18 @@ class _DashboardScreenState extends State<DashboardScreen>
           Text('TEMPERATURES', style: _sectionStyle),
           const SizedBox(height: 8),
           _responsivePair(
-            _tempCard('CPU', _snap.cpuTemp,
-                _monitor.history.cpuTemp, _monitor.cpuThermal),
-            _tempCard('GPU', _snap.gpuTemp,
-                _monitor.history.gpuTemp, _monitor.gpuThermal),
+            _tempCard(
+              'CPU',
+              _snap.cpuTemp,
+              _monitor.history.cpuTemp,
+              _monitor.cpuThermal,
+            ),
+            _tempCard(
+              'GPU',
+              _snap.gpuTemp,
+              _monitor.history.gpuTemp,
+              _monitor.gpuThermal,
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -337,14 +387,24 @@ class _DashboardScreenState extends State<DashboardScreen>
           Text('FAN SPEEDS', style: _sectionStyle),
           const SizedBox(height: 8),
           _responsivePair(
-            _fanCard('FAN 1 (CPU)', _snap.fan1RPM,
-                _snap.fan1Duty, _snap.fan1MaxDuty,
-                _monitor.history.fan1RPM, _monitor.history.fan1Duty,
-                _monitor.fan1Efficiency),
-            _fanCard('FAN 2 (GPU)', _snap.fan2RPM,
-                _snap.fan2Duty, _snap.fan2MaxDuty,
-                _monitor.history.fan2RPM, _monitor.history.fan2Duty,
-                _monitor.fan2Efficiency),
+            _fanCard(
+              'FAN 1 (CPU)',
+              _snap.fan1RPM,
+              _snap.fan1Duty,
+              _snap.fan1MaxDuty,
+              _monitor.history.fan1RPM,
+              _monitor.history.fan1Duty,
+              _monitor.fan1Efficiency,
+            ),
+            _fanCard(
+              'FAN 2 (GPU)',
+              _snap.fan2RPM,
+              _snap.fan2Duty,
+              _snap.fan2MaxDuty,
+              _monitor.history.fan2RPM,
+              _monitor.history.fan2Duty,
+              _monitor.fan2Efficiency,
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -396,22 +456,36 @@ class _DashboardScreenState extends State<DashboardScreen>
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.circle, size: 10, color: Color(0xFF66FF88)),
+                        const Icon(
+                          Icons.circle,
+                          size: 10,
+                          color: Color(0xFF66FF88),
+                        ),
                         const SizedBox(width: 6),
-                        Text('CPU: ${_snap.cpuTemp}°C | ${_snap.fan1RPM} RPM', style: _monoStyle.copyWith(fontSize: 11)),
+                        Text(
+                          'CPU: ${_snap.cpuTemp}°C | ${_snap.fan1RPM} RPM',
+                          style: _monoStyle.copyWith(fontSize: 11),
+                        ),
                       ],
                     ),
                     Row(
                       children: [
-                        const Icon(Icons.gps_fixed, size: 10, color: Color(0xFFFF9933)),
+                        const Icon(
+                          Icons.gps_fixed,
+                          size: 10,
+                          color: Color(0xFFFF9933),
+                        ),
                         const SizedBox(width: 6),
-                        Text('GPU: ${_snap.gpuTemp}°C | ${_snap.fan2RPM} RPM', style: _monoStyle.copyWith(fontSize: 11)),
+                        Text(
+                          'GPU: ${_snap.gpuTemp}°C | ${_snap.fan2RPM} RPM',
+                          style: _monoStyle.copyWith(fontSize: 11),
+                        ),
                       ],
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                
+
                 // Interactive Graph Canvas (Height increased to 280px for ultimate precision)
                 SizedBox(
                   height: 280,
@@ -425,16 +499,21 @@ class _DashboardScreenState extends State<DashboardScreen>
                         behavior: HitTestBehavior.opaque,
                         onPanStart: (details) {
                           final localPos = details.localPosition;
-                          double closestDistance = 25.0; // Hit-test radius of 25 pixels
+                          double closestDistance =
+                              25.0; // Hit-test radius of 25 pixels
                           int? bestCurveIndex;
                           int? closestPointIndex;
 
                           // Helper to check curve points
-                          void checkCurve(List<FanCurvePoint> points, int curveIndex) {
+                          void checkCurve(
+                            List<FanCurvePoint> points,
+                            int curveIndex,
+                          ) {
                             for (int i = 0; i < points.length; i++) {
                               final pt = points[i];
                               final screenX = ((pt.temp - 30) / 70.0) * width;
-                              final screenY = (1.0 - (pt.duty / 100.0)) * height;
+                              final screenY =
+                                  (1.0 - (pt.duty / 100.0)) * height;
                               final dx = localPos.dx - screenX;
                               final dy = localPos.dy - screenY;
                               final dist = math.sqrt(dx * dx + dy * dy);
@@ -449,7 +528,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                           checkCurve(_customCpuPoints, 0);
                           checkCurve(_customGpuPoints, 1);
 
-                          if (bestCurveIndex != null && closestPointIndex != null) {
+                          if (bestCurveIndex != null &&
+                              closestPointIndex != null) {
                             setState(() {
                               _draggedCurveIndex = bestCurveIndex;
                               _draggedPointIndex = closestPointIndex;
@@ -457,8 +537,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                           }
                         },
                         onPanUpdate: (details) {
-                          if (_draggedCurveIndex == null || _draggedPointIndex == null) return;
-                          
+                          if (_draggedCurveIndex == null ||
+                              _draggedPointIndex == null)
+                            return;
+
                           final localPos = details.localPosition;
                           final pctX = (localPos.dx / width).clamp(0.0, 1.0);
                           final pctY = (localPos.dy / height).clamp(0.0, 1.0);
@@ -466,7 +548,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                           final newTemp = (30 + pctX * 70).round();
                           final newDuty = ((1.0 - pctY) * 100).round();
 
-                          final points = _draggedCurveIndex == 0 ? _customCpuPoints : _customGpuPoints;
+                          final points = _draggedCurveIndex == 0
+                              ? _customCpuPoints
+                              : _customGpuPoints;
                           final idx = _draggedPointIndex!;
 
                           setState(() {
@@ -491,7 +575,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                           }
                         },
                         onPanEnd: (details) {
-                          if (_draggedCurveIndex != null && _draggedPointIndex != null) {
+                          if (_draggedCurveIndex != null &&
+                              _draggedPointIndex != null) {
                             setState(() {
                               _draggedCurveIndex = null;
                               _draggedPointIndex = null;
@@ -500,7 +585,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                           }
                         },
                         onPanCancel: () {
-                          if (_draggedCurveIndex != null && _draggedPointIndex != null) {
+                          if (_draggedCurveIndex != null &&
+                              _draggedPointIndex != null) {
                             setState(() {
                               _draggedCurveIndex = null;
                               _draggedPointIndex = null;
@@ -526,7 +612,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                 const SizedBox(height: 12),
                 Text(
                   'Instructions: Simply touch or click on any point on the Green (CPU) or Orange (GPU) curve lines and drag them up/down/left/right to customize speeds!',
-                  style: _tinyStyle.copyWith(fontStyle: FontStyle.italic, color: Colors.white54),
+                  style: _tinyStyle.copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: Colors.white54,
+                  ),
                 ),
               ],
             ),
@@ -539,23 +628,80 @@ class _DashboardScreenState extends State<DashboardScreen>
           _card(
             child: Column(
               children: [
-                Row(
-                  children: [
-                    _presetModeButton('Automatic Mode', isAuto, () async {
-                      await _fanCtrl.setAutoMode();
-                      setState(() {});
-                    }),
-                    const SizedBox(width: 10),
-                    _presetModeButton('Full Maximum Speed', isMax, () async {
-                      await _fanCtrl.setFixedDuty(100);
-                      setState(() {});
-                    }),
-                    const SizedBox(width: 10),
-                    _presetModeButton('Apply Custom Curve', isCurve, () {
-                      _applyActiveCurves();
-                    }),
-                  ],
-                ),
+                MediaQuery.sizeOf(context).width < 700
+                    ? Column(
+                        children: [
+                          SizedBox(
+                            width: double.infinity,
+                            child: _presetModeButton(
+                              'Automatic Mode',
+                              isAuto,
+                              () async {
+                                await _fanCtrl.setAutoMode();
+                                setState(() {});
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: _presetModeButton(
+                              'Full Maximum Speed',
+                              isMax,
+                              () async {
+                                await _fanCtrl.setFixedDuty(100);
+                                setState(() {});
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: _presetModeButton(
+                              'Apply Custom Curve',
+                              isCurve,
+                              () {
+                                _applyActiveCurves();
+                              },
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(
+                            child: _presetModeButton(
+                              'Automatic Mode',
+                              isAuto,
+                              () async {
+                                await _fanCtrl.setAutoMode();
+                                setState(() {});
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _presetModeButton(
+                              'Full Maximum Speed',
+                              isMax,
+                              () async {
+                                await _fanCtrl.setFixedDuty(100);
+                                setState(() {});
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _presetModeButton(
+                              'Apply Custom Curve',
+                              isCurve,
+                              () {
+                                _applyActiveCurves();
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
               ],
             ),
           ),
@@ -578,14 +724,19 @@ class _DashboardScreenState extends State<DashboardScreen>
           // FAN EFFICIENCY
           Text('FAN EFFICIENCY', style: _sectionStyle),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(child: _fanEfficiencyCard('FAN 1 (CPU)',
-                  _monitor.fan1Efficiency, _snap.fan1RPM, _snap.fan1Duty)),
-              const SizedBox(width: 12),
-              Expanded(child: _fanEfficiencyCard('FAN 2 (GPU)',
-                  _monitor.fan2Efficiency, _snap.fan2RPM, _snap.fan2Duty)),
-            ],
+          _responsivePair(
+            _fanEfficiencyCard(
+              'FAN 1 (CPU)',
+              _monitor.fan1Efficiency,
+              _snap.fan1RPM,
+              _snap.fan1Duty,
+            ),
+            _fanEfficiencyCard(
+              'FAN 2 (GPU)',
+              _monitor.fan2Efficiency,
+              _snap.fan2RPM,
+              _snap.fan2Duty,
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -649,195 +800,244 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   Widget _buildKeyboardRgbTab() {
     final active = _rgbRunning && _rgbEffect != 'None';
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
+    final compact = MediaQuery.sizeOf(context).width < 700;
+
+    Widget effectsContent() {
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Left Column: Lighting Effects Grid (2-column layout)
-              Expanded(
-                flex: 4,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('LIGHTING EFFECTS', style: _sectionStyle),
-                    const SizedBox(height: 8),
-                    _card(
-                      child: GridView.count(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: 2,
-                        childAspectRatio: 3.2,
-                        crossAxisSpacing: 8,
-                        mainAxisSpacing: 8,
-                        children: [
-                          _effectButton('Static', Icons.color_lens_outlined),
-                          _effectButton('Breathing', Icons.favorite_border_outlined),
-                          _effectButton('Rainbow', Icons.looks_outlined),
-                          _effectButton('ColorCycle', Icons.sync_outlined),
-                          _effectButton('Strobe', Icons.flash_on_outlined),
-                          _effectButton('Candle', Icons.fireplace_outlined),
-                          _effectButton('Police', Icons.local_police_outlined),
-                          _effectButton('NeonPulse', Icons.bolt_outlined),
-                          _effectButton('Sunset', Icons.wb_twilight_outlined),
-                          _effectButton('Ocean', Icons.water_outlined),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 16),
-              
-              // Right Column: Backlight & Color Configuration Controls
-              Expanded(
-                flex: 5,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('COLOR CONFIGURATION', style: _sectionStyle),
-                    const SizedBox(height: 8),
-                    // Active State Banner
-                    _card(
-                      child: Row(
-                        children: [
-                          // Glow color swatch
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: _rgbPreviewColor,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.white24, width: 1.5),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: _rgbPreviewColor.withValues(alpha: 0.3),
-                                  blurRadius: 8,
-                                  spreadRadius: 1,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  active ? 'EFFECT: ${_rgbEffect.toUpperCase()}' : 'KEYBOARD LED OFF',
-                                  style: _headerStyle.copyWith(
-                                    color: active ? const Color(0xFF44DDFF) : Colors.white54,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'R: ${_rgbR.round()} | G: ${_rgbG.round()} | B: ${_rgbB.round()}',
-                                  style: _tinyStyle,
-                                ),
-                              ],
-                            ),
-                          ),
-                          // STOP Button
-                          GestureDetector(
-                            onTap: () {
-                              _stopRgbEffect();
-                              _applyKeyboardColor(const Color(0xFF000000));
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: Colors.red.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: Colors.red.withValues(alpha: 0.4)),
-                              ),
-                              child: Text(
-                                'STOP',
-                                style: _labelStyle.copyWith(
-                                  color: Colors.redAccent,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    // Color Mixer card
-                    _card(
-                      child: Column(
-                        children: [
-                          _rgbSliderRow('Red', _rgbR, Colors.redAccent, (v) {
-                            setState(() {
-                              _rgbR = v;
-                              _rgbPreviewColor = Color.fromARGB(255, _rgbR.round(), _rgbG.round(), _rgbB.round());
-                            });
-                            _startRgbEffect('Static');
-                          }),
-                          _rgbSliderRow('Green', _rgbG, Colors.greenAccent, (v) {
-                            setState(() {
-                              _rgbG = v;
-                              _rgbPreviewColor = Color.fromARGB(255, _rgbR.round(), _rgbG.round(), _rgbB.round());
-                            });
-                            _startRgbEffect('Static');
-                          }),
-                          _rgbSliderRow('Blue', _rgbB, Colors.blueAccent, (v) {
-                            setState(() {
-                              _rgbB = v;
-                              _rgbPreviewColor = Color.fromARGB(255, _rgbR.round(), _rgbG.round(), _rgbB.round());
-                            });
-                            _startRgbEffect('Static');
-                          }),
-                          const Divider(height: 16, color: Colors.white12),
-                          _rgbSliderRow('Bright', _rgbBright, Colors.amberAccent, (v) {
-                            setState(() {
-                              _rgbBright = v;
-                            });
-                            _applyKeyboardBrightness(v.round());
-                          }, min: 10, max: 255, valueSuffix: (val) => '${(val / 255 * 100).round()}%'),
-                          _rgbSliderRow('Speed', _rgbSpeed, const Color(0xFF44DDFF), (v) {
-                            setState(() {
-                              _rgbSpeed = v;
-                            });
-                          }, min: 0.2, max: 4.0, divisions: 19, valueSuffix: (val) => '${val.toStringAsFixed(1)}x'),
-                          const Divider(height: 16, color: Colors.white12),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text('PRESET COLORS', style: _tinyStyle.copyWith(fontWeight: FontWeight.w600)),
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              _presetChip(const Color(0xFFFF0000), 'Red'),
-                              _presetChip(const Color(0xFFFF7F00), 'Orange'),
-                              _presetChip(const Color(0xFFFFFF00), 'Yellow'),
-                              _presetChip(const Color(0xFF00FF00), 'Green'),
-                              _presetChip(const Color(0xFF00FFFF), 'Cyan'),
-                              _presetChip(const Color(0xFF0000FF), 'Blue'),
-                              _presetChip(const Color(0xFF7F00FF), 'Purple'),
-                              _presetChip(const Color(0xFFFF00FF), 'Magenta'),
-                              _presetChip(const Color(0xFFFFFFFF), 'White'),
-                              _presetChip(const Color(0xFF000000), 'Off'),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Text('LIGHTING EFFECTS', style: _sectionStyle),
+          const SizedBox(height: 8),
+          _card(
+            child: GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 2,
+              childAspectRatio: compact ? 3.6 : 3.2,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              children: [
+                _effectButton('Static', Icons.color_lens_outlined),
+                _effectButton('Breathing', Icons.favorite_border_outlined),
+                _effectButton('Rainbow', Icons.looks_outlined),
+                _effectButton('ColorCycle', Icons.sync_outlined),
+                _effectButton('Strobe', Icons.flash_on_outlined),
+                _effectButton('Candle', Icons.fireplace_outlined),
+                _effectButton('Police', Icons.local_police_outlined),
+                _effectButton('NeonPulse', Icons.bolt_outlined),
+                _effectButton('Sunset', Icons.wb_twilight_outlined),
+                _effectButton('Ocean', Icons.water_outlined),
+              ],
+            ),
           ),
-          const SizedBox(height: 32),
         ],
-      ),
+      );
+    }
+
+    Widget configurationContent() {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('COLOR CONFIGURATION', style: _sectionStyle),
+          const SizedBox(height: 8),
+          _card(
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: _rgbPreviewColor,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.white24, width: 1.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _rgbPreviewColor.withValues(alpha: 0.3),
+                        blurRadius: 8,
+                        spreadRadius: 1,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        active
+                            ? 'EFFECT: ${_rgbEffect.toUpperCase()}'
+                            : 'KEYBOARD LED OFF',
+                        style: _headerStyle.copyWith(
+                          color: active
+                              ? const Color(0xFF44DDFF)
+                              : Colors.white54,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'R: ${_rgbR.round()} | G: ${_rgbG.round()} | B: ${_rgbB.round()}',
+                        style: _tinyStyle,
+                      ),
+                    ],
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () {
+                    _stopRgbEffect();
+                    _applyKeyboardColor(const Color(0xFF000000));
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: Colors.red.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Text(
+                      'STOP',
+                      style: _labelStyle.copyWith(
+                        color: Colors.redAccent,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          _card(
+            child: Column(
+              children: [
+                _rgbSliderRow('Red', _rgbR, Colors.redAccent, (v) {
+                  setState(() {
+                    _rgbR = v;
+                    _rgbPreviewColor = Color.fromARGB(
+                      255,
+                      _rgbR.round(),
+                      _rgbG.round(),
+                      _rgbB.round(),
+                    );
+                  });
+                  _startRgbEffect('Static');
+                }),
+                _rgbSliderRow('Green', _rgbG, Colors.greenAccent, (v) {
+                  setState(() {
+                    _rgbG = v;
+                    _rgbPreviewColor = Color.fromARGB(
+                      255,
+                      _rgbR.round(),
+                      _rgbG.round(),
+                      _rgbB.round(),
+                    );
+                  });
+                  _startRgbEffect('Static');
+                }),
+                _rgbSliderRow('Blue', _rgbB, Colors.blueAccent, (v) {
+                  setState(() {
+                    _rgbB = v;
+                    _rgbPreviewColor = Color.fromARGB(
+                      255,
+                      _rgbR.round(),
+                      _rgbG.round(),
+                      _rgbB.round(),
+                    );
+                  });
+                  _startRgbEffect('Static');
+                }),
+                const Divider(height: 16, color: Colors.white12),
+                _rgbSliderRow(
+                  'Bright',
+                  _rgbBright,
+                  Colors.amberAccent,
+                  (v) {
+                    setState(() {
+                      _rgbBright = v;
+                    });
+                    _applyKeyboardBrightness(v.round());
+                  },
+                  min: 10,
+                  max: 255,
+                  valueSuffix: (val) => '${(val / 255 * 100).round()}%',
+                ),
+                _rgbSliderRow(
+                  'Speed',
+                  _rgbSpeed,
+                  const Color(0xFF44DDFF),
+                  (v) {
+                    setState(() {
+                      _rgbSpeed = v;
+                    });
+                  },
+                  min: 0.2,
+                  max: 4.0,
+                  divisions: 19,
+                  valueSuffix: (val) => '${val.toStringAsFixed(1)}x',
+                ),
+                const Divider(height: 16, color: Colors.white12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'PRESET COLORS',
+                    style: _tinyStyle.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _presetChip(const Color(0xFFFF0000), 'Red'),
+                    _presetChip(const Color(0xFFFF7F00), 'Orange'),
+                    _presetChip(const Color(0xFFFFFF00), 'Yellow'),
+                    _presetChip(const Color(0xFF00FF00), 'Green'),
+                    _presetChip(const Color(0xFF00FFFF), 'Cyan'),
+                    _presetChip(const Color(0xFF0000FF), 'Blue'),
+                    _presetChip(const Color(0xFF7F00FF), 'Purple'),
+                    _presetChip(const Color(0xFFFF00FF), 'Magenta'),
+                    _presetChip(const Color(0xFFFFFFFF), 'White'),
+                    _presetChip(const Color(0xFF000000), 'Off'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(compact ? 12 : 16),
+      child: compact
+          ? Column(
+              children: [
+                effectsContent(),
+                const SizedBox(height: 16),
+                configurationContent(),
+                const SizedBox(height: 32),
+              ],
+            )
+          : Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 4, child: effectsContent()),
+                    const SizedBox(width: 16),
+                    Expanded(flex: 5, child: configurationContent()),
+                  ],
+                ),
+                const SizedBox(height: 32),
+              ],
+            ),
     );
   }
 
@@ -845,8 +1045,12 @@ class _DashboardScreenState extends State<DashboardScreen>
   //  TEMPERATURE CARDS (enhanced with thermal trend)
   // ═══════════════════════════════════════════════════════════════
 
-  Widget _tempCard(String label, int temp, SensorHistory history,
-      ThermalAnalysis thermal) {
+  Widget _tempCard(
+    String label,
+    int temp,
+    SensorHistory history,
+    ThermalAnalysis thermal,
+  ) {
     final color = _tempColor(temp);
     return _card(
       child: Column(
@@ -858,20 +1062,24 @@ class _DashboardScreenState extends State<DashboardScreen>
               const SizedBox(width: 8),
               _trendBadge(thermal.trend),
               const Spacer(),
-              Text('$temp\u00B0C',
-                  style: _bigValueStyle.copyWith(color: color)),
+              Text(
+                '$temp\u00B0C',
+                style: _bigValueStyle.copyWith(color: color),
+              ),
             ],
           ),
           const SizedBox(height: 4),
           Row(
             children: [
-              Expanded(child: Text(
-                'Min: ${history.min.toStringAsFixed(0)}\u00B0  '
-                'Max: ${history.max.toStringAsFixed(0)}\u00B0  '
-                'Avg: ${history.average.toStringAsFixed(1)}\u00B0  '
-                'StdDev: ${history.stdDev.toStringAsFixed(1)}',
-                style: _tinyStyle,
-              )),
+              Expanded(
+                child: Text(
+                  'Min: ${history.min.toStringAsFixed(0)}\u00B0  '
+                  'Max: ${history.max.toStringAsFixed(0)}\u00B0  '
+                  'Avg: ${history.average.toStringAsFixed(1)}\u00B0  '
+                  'StdDev: ${history.stdDev.toStringAsFixed(1)}',
+                  style: _tinyStyle,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 2),
@@ -891,8 +1099,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                 color: Colors.red.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(4),
               ),
-              child: Text('THERMAL THROTTLING DETECTED',
-                  style: _tinyStyle.copyWith(color: Colors.red, fontWeight: FontWeight.w600)),
+              child: Text(
+                'THERMAL THROTTLING DETECTED',
+                style: _tinyStyle.copyWith(
+                  color: Colors.red,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
           const SizedBox(height: 8),
@@ -929,8 +1142,14 @@ class _DashboardScreenState extends State<DashboardScreen>
         borderRadius: BorderRadius.circular(3),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
-      child: Text(label, style: TextStyle(
-          color: color, fontSize: 8, fontWeight: FontWeight.w600)),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 8,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 
@@ -938,9 +1157,15 @@ class _DashboardScreenState extends State<DashboardScreen>
   //  FAN CARDS (enhanced with efficiency)
   // ═══════════════════════════════════════════════════════════════
 
-  Widget _fanCard(String label, int rpm, int duty, int maxDuty,
-      SensorHistory rpmHistory, SensorHistory dutyHistory,
-      FanEfficiency efficiency) {
+  Widget _fanCard(
+    String label,
+    int rpm,
+    int duty,
+    int maxDuty,
+    SensorHistory rpmHistory,
+    SensorHistory dutyHistory,
+    FanEfficiency efficiency,
+  ) {
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -952,9 +1177,12 @@ class _DashboardScreenState extends State<DashboardScreen>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('$rpm',
-                      style: _bigValueStyle.copyWith(
-                          color: const Color(0xFF44DDFF))),
+                  Text(
+                    '$rpm',
+                    style: _bigValueStyle.copyWith(
+                      color: const Color(0xFF44DDFF),
+                    ),
+                  ),
                   Text('RPM', style: _tinyStyle),
                 ],
               ),
@@ -970,8 +1198,10 @@ class _DashboardScreenState extends State<DashboardScreen>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${efficiency.rpmPerDutyPercent.toStringAsFixed(0)}',
-                      style: _medValueStyle.copyWith(color: Colors.purple[200])),
+                  Text(
+                    '${efficiency.rpmPerDutyPercent.toStringAsFixed(0)}',
+                    style: _medValueStyle.copyWith(color: Colors.purple[200]),
+                  ),
                   Text('RPM/1%', style: _tinyStyle),
                 ],
               ),
@@ -1010,26 +1240,37 @@ class _DashboardScreenState extends State<DashboardScreen>
     return _card(
       child: Row(
         children: [
-          Icon(bat.charging ? Icons.battery_charging_full : Icons.battery_std,
-              color: color, size: 28),
+          Icon(
+            bat.charging ? Icons.battery_charging_full : Icons.battery_std,
+            color: color,
+            size: 28,
+          ),
           const SizedBox(width: 8),
-          Text('$percent%', style: _bigValueStyle.copyWith(color: color, fontSize: 24)),
+          Text(
+            '$percent%',
+            style: _bigValueStyle.copyWith(color: color, fontSize: 24),
+          ),
           const SizedBox(width: 16),
-          Expanded(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(bat.powerSourceStr, style: _labelStyle.copyWith(color: color)),
-              Text(
-                '${bat.voltageV.toStringAsFixed(2)}V | '
-                'Health: ${bat.healthPercent.toStringAsFixed(1)}% | '
-                'Wear: ${bat.wearPercent.toStringAsFixed(1)}% | '
-                '${bat.powerW != 0 ? '${bat.powerW.toStringAsFixed(1)}W' : 'Idle'}'
-                '${bat.estimatedHoursRemaining != null ? ' | ~${bat.estimatedHoursRemaining!.toStringAsFixed(1)}h left' : ''}'
-                '${bat.estimatedHoursToFull != null ? ' | ~${bat.estimatedHoursToFull!.toStringAsFixed(1)}h to full' : ''}',
-                style: _tinyStyle,
-              ),
-            ],
-          )),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  bat.powerSourceStr,
+                  style: _labelStyle.copyWith(color: color),
+                ),
+                Text(
+                  '${bat.voltageV.toStringAsFixed(2)}V | '
+                  'Health: ${bat.healthPercent.toStringAsFixed(1)}% | '
+                  'Wear: ${bat.wearPercent.toStringAsFixed(1)}% | '
+                  '${bat.powerW != 0 ? '${bat.powerW.toStringAsFixed(1)}W' : 'Idle'}'
+                  '${bat.estimatedHoursRemaining != null ? ' | ~${bat.estimatedHoursRemaining!.toStringAsFixed(1)}h left' : ''}'
+                  '${bat.estimatedHoursToFull != null ? ' | ~${bat.estimatedHoursToFull!.toStringAsFixed(1)}h to full' : ''}',
+                  style: _tinyStyle,
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -1050,7 +1291,11 @@ class _DashboardScreenState extends State<DashboardScreen>
           _statChip('GPU Peak', '${s.gpuTempPeak}C', _tempColor(s.gpuTempPeak)),
           _statChip('F1 Peak', '${s.fan1RPMPeak} RPM', const Color(0xFF44DDFF)),
           _statChip('F2 Peak', '${s.fan2RPMPeak} RPM', const Color(0xFF44DDFF)),
-          _statChip('Avg Latency', '${s.pollLatencyAvg.toStringAsFixed(1)}ms', Colors.amber),
+          _statChip(
+            'Avg Latency',
+            '${s.pollLatencyAvg.toStringAsFixed(1)}ms',
+            Colors.amber,
+          ),
           _statChip('Peak Latency', '${s.pollLatencyPeak}ms', Colors.amber),
         ],
       ),
@@ -1061,9 +1306,15 @@ class _DashboardScreenState extends State<DashboardScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(value, style: TextStyle(
-            color: color, fontSize: 13, fontWeight: FontWeight.w600,
-            fontFeatures: const [FontFeature.tabularFigures()])),
+        Text(
+          value,
+          style: TextStyle(
+            color: color,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
         Text(label, style: _tinyStyle),
       ],
     );
@@ -1088,26 +1339,28 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   Widget _presetModeButton(String label, bool active, VoidCallback onTap) {
     const activeColor = Color(0xFF44DDFF);
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: active ? activeColor.withValues(alpha: 0.15) : Colors.white.withValues(alpha: 0.03),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: active ? activeColor.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.08),
-            ),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: active
+              ? activeColor.withValues(alpha: 0.15)
+              : Colors.white.withValues(alpha: 0.03),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: active
+                ? activeColor.withValues(alpha: 0.5)
+                : Colors.white.withValues(alpha: 0.08),
           ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: _labelStyle.copyWith(
-              fontSize: 11,
-              fontWeight: active ? FontWeight.bold : FontWeight.normal,
-              color: active ? Colors.white : Colors.white54,
-            ),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: _labelStyle.copyWith(
+            fontSize: 11,
+            fontWeight: active ? FontWeight.bold : FontWeight.normal,
+            color: active ? Colors.white : Colors.white54,
           ),
         ),
       ),
@@ -1115,7 +1368,8 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _overrideChip(String label, int speed) {
-    final active = _fanCtrl.mode == FanMode.fixed && _fanCtrl.fixedDuty == speed;
+    final active =
+        _fanCtrl.mode == FanMode.fixed && _fanCtrl.fixedDuty == speed;
     const activeColor = Color(0xFF44DDFF);
     return GestureDetector(
       onTap: () async {
@@ -1125,10 +1379,14 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: active ? activeColor.withValues(alpha: 0.15) : Colors.white.withValues(alpha: 0.03),
+          color: active
+              ? activeColor.withValues(alpha: 0.15)
+              : Colors.white.withValues(alpha: 0.03),
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: active ? activeColor.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.08),
+            color: active
+                ? activeColor.withValues(alpha: 0.5)
+                : Colors.white.withValues(alpha: 0.08),
           ),
         ),
         child: Text(
@@ -1153,7 +1411,13 @@ class _DashboardScreenState extends State<DashboardScreen>
       children: [
         SizedBox(
           width: 90,
-          child: Text(label, style: _labelStyle.copyWith(fontSize: 12, fontWeight: FontWeight.w600)),
+          child: Text(
+            label,
+            style: _labelStyle.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
         // Step Down Button
         GestureDetector(
@@ -1198,7 +1462,11 @@ class _DashboardScreenState extends State<DashboardScreen>
           child: Text(
             '$value$unit',
             textAlign: TextAlign.right,
-            style: _monoStyle.copyWith(color: color, fontSize: 12, fontWeight: FontWeight.bold),
+            style: _monoStyle.copyWith(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
       ],
@@ -1220,29 +1488,45 @@ class _DashboardScreenState extends State<DashboardScreen>
               const SizedBox(width: 8),
               _trendBadge(thermal.trend),
               const Spacer(),
-              Text('$temp\u00B0C', style: _medValueStyle.copyWith(
-                  color: _tempColor(temp))),
+              Text(
+                '$temp\u00B0C',
+                style: _medValueStyle.copyWith(color: _tempColor(temp)),
+              ),
             ],
           ),
           const Divider(height: 16, color: Colors.white12),
           _insightRow('Trend', _trendStr(thermal.trend)),
-          _insightRow('Rate of Change',
-              '${thermal.ratePerSec >= 0 ? '+' : ''}${thermal.ratePerSec.toStringAsFixed(3)} C/sec'),
-          _insightRow('Delta from Session Start',
-              '${thermal.deltaFromStart >= 0 ? '+' : ''}${thermal.deltaFromStart.toStringAsFixed(1)}C'),
+          _insightRow(
+            'Rate of Change',
+            '${thermal.ratePerSec >= 0 ? '+' : ''}${thermal.ratePerSec.toStringAsFixed(3)} C/sec',
+          ),
+          _insightRow(
+            'Delta from Session Start',
+            '${thermal.deltaFromStart >= 0 ? '+' : ''}${thermal.deltaFromStart.toStringAsFixed(1)}C',
+          ),
           if (thermal.secondsToCritical != null)
-            _insightRow('Time to Critical (95C)',
-                '${thermal.secondsToCritical!.toStringAsFixed(0)} seconds',
-                valueColor: Colors.red),
-          _insightRow('Thermal Events (>${_monitor.thermalThreshold}C)',
-              '${thermal.thermalEvents}',
-              valueColor: thermal.thermalEvents > 0 ? Colors.orange : null),
-          _insightRow('Time Above ${_monitor.thermalThreshold}C',
-              '${thermal.timeAboveThreshold.toStringAsFixed(1)}s',
-              valueColor: thermal.timeAboveThreshold > 10 ? Colors.orange : null),
-          _insightRow('Throttle Detected',
-              thermal.throttleLikely ? 'YES' : 'No',
-              valueColor: thermal.throttleLikely ? Colors.red : Colors.greenAccent),
+            _insightRow(
+              'Time to Critical (95C)',
+              '${thermal.secondsToCritical!.toStringAsFixed(0)} seconds',
+              valueColor: Colors.red,
+            ),
+          _insightRow(
+            'Thermal Events (>${_monitor.thermalThreshold}C)',
+            '${thermal.thermalEvents}',
+            valueColor: thermal.thermalEvents > 0 ? Colors.orange : null,
+          ),
+          _insightRow(
+            'Time Above ${_monitor.thermalThreshold}C',
+            '${thermal.timeAboveThreshold.toStringAsFixed(1)}s',
+            valueColor: thermal.timeAboveThreshold > 10 ? Colors.orange : null,
+          ),
+          _insightRow(
+            'Throttle Detected',
+            thermal.throttleLikely ? 'YES' : 'No',
+            valueColor: thermal.throttleLikely
+                ? Colors.red
+                : Colors.greenAccent,
+          ),
         ],
       ),
     );
@@ -1250,11 +1534,16 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   String _trendStr(ThermalTrend trend) {
     switch (trend) {
-      case ThermalTrend.rising: return 'Rising (getting hotter)';
-      case ThermalTrend.falling: return 'Falling (cooling down)';
-      case ThermalTrend.stable: return 'Stable (steady state)';
-      case ThermalTrend.spiking: return 'Spiking! (rapid increase)';
-      case ThermalTrend.unknown: return 'Insufficient data';
+      case ThermalTrend.rising:
+        return 'Rising (getting hotter)';
+      case ThermalTrend.falling:
+        return 'Falling (cooling down)';
+      case ThermalTrend.stable:
+        return 'Stable (steady state)';
+      case ThermalTrend.spiking:
+        return 'Spiking! (rapid increase)';
+      case ThermalTrend.unknown:
+        return 'Insufficient data';
     }
   }
 
@@ -1264,8 +1553,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: Row(
         children: [
           Expanded(child: Text(label, style: _tinyStyle)),
-          Text(value, style: _monoStyle.copyWith(
-              color: valueColor, fontSize: 10)),
+          Text(
+            value,
+            style: _monoStyle.copyWith(color: valueColor, fontSize: 10),
+          ),
         ],
       ),
     );
@@ -1275,8 +1566,12 @@ class _DashboardScreenState extends State<DashboardScreen>
   //  FAN EFFICIENCY CARD (insights tab)
   // ═══════════════════════════════════════════════════════════════
 
-  Widget _fanEfficiencyCard(String label, FanEfficiency eff,
-      int rpm, int duty) {
+  Widget _fanEfficiencyCard(
+    String label,
+    FanEfficiency eff,
+    int rpm,
+    int duty,
+  ) {
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1285,15 +1580,23 @@ class _DashboardScreenState extends State<DashboardScreen>
           const Divider(height: 16, color: Colors.white12),
           _insightRow('Current RPM', '$rpm'),
           _insightRow('Current Duty', '$duty%'),
-          _insightRow('RPM per 1% Duty',
-              eff.rpmPerDutyPercent.toStringAsFixed(1)),
-          _insightRow('Avg RPM per 1% Duty (session)',
-              eff.avgRpmPerDuty.toStringAsFixed(1)),
-          _insightRow('Estimated Response Time',
-              '~${eff.estimatedResponseMs}ms'),
-          _insightRow('Efficiency Rating',
-              _efficiencyRating(eff.rpmPerDutyPercent),
-              valueColor: _efficiencyColor(eff.rpmPerDutyPercent)),
+          _insightRow(
+            'RPM per 1% Duty',
+            eff.rpmPerDutyPercent.toStringAsFixed(1),
+          ),
+          _insightRow(
+            'Avg RPM per 1% Duty (session)',
+            eff.avgRpmPerDuty.toStringAsFixed(1),
+          ),
+          _insightRow(
+            'Estimated Response Time',
+            '~${eff.estimatedResponseMs}ms',
+          ),
+          _insightRow(
+            'Efficiency Rating',
+            _efficiencyRating(eff.rpmPerDutyPercent),
+            valueColor: _efficiencyColor(eff.rpmPerDutyPercent),
+          ),
         ],
       ),
     );
@@ -1325,19 +1628,34 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Session: ${_formatDuration(s.sessionDuration)}',
-              style: _labelStyle.copyWith(fontSize: 11)),
+          Text(
+            'Session: ${_formatDuration(s.sessionDuration)}',
+            style: _labelStyle.copyWith(fontSize: 11),
+          ),
           const Divider(height: 12, color: Colors.white12),
 
           // Temperature section
-          Text('TEMPERATURES', style: _tinyStyle.copyWith(fontWeight: FontWeight.w600)),
+          Text(
+            'TEMPERATURES',
+            style: _tinyStyle.copyWith(fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: 4),
           Row(
             children: [
               Expanded(child: _sessionStatRow('CPU Peak', '${s.cpuTempPeak}C')),
-              Expanded(child: _sessionStatRow('CPU Min', '${s.cpuTempMin == 999 ? '--' : s.cpuTempMin}C')),
+              Expanded(
+                child: _sessionStatRow(
+                  'CPU Min',
+                  '${s.cpuTempMin == 999 ? '--' : s.cpuTempMin}C',
+                ),
+              ),
               Expanded(child: _sessionStatRow('GPU Peak', '${s.gpuTempPeak}C')),
-              Expanded(child: _sessionStatRow('GPU Min', '${s.gpuTempMin == 999 ? '--' : s.gpuTempMin}C')),
+              Expanded(
+                child: _sessionStatRow(
+                  'GPU Min',
+                  '${s.gpuTempMin == 999 ? '--' : s.gpuTempMin}C',
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -1347,23 +1665,48 @@ class _DashboardScreenState extends State<DashboardScreen>
           const SizedBox(height: 4),
           Row(
             children: [
-              Expanded(child: _sessionStatRow('F1 RPM Peak', '${s.fan1RPMPeak}')),
-              Expanded(child: _sessionStatRow('F2 RPM Peak', '${s.fan2RPMPeak}')),
-              Expanded(child: _sessionStatRow('F1 Duty Peak', '${s.fan1DutyPeak}%')),
-              Expanded(child: _sessionStatRow('F2 Duty Peak', '${s.fan2DutyPeak}%')),
+              Expanded(
+                child: _sessionStatRow('F1 RPM Peak', '${s.fan1RPMPeak}'),
+              ),
+              Expanded(
+                child: _sessionStatRow('F2 RPM Peak', '${s.fan2RPMPeak}'),
+              ),
+              Expanded(
+                child: _sessionStatRow('F1 Duty Peak', '${s.fan1DutyPeak}%'),
+              ),
+              Expanded(
+                child: _sessionStatRow('F2 Duty Peak', '${s.fan2DutyPeak}%'),
+              ),
             ],
           ),
           const SizedBox(height: 8),
 
           // Polling
-          Text('POLLING', style: _tinyStyle.copyWith(fontWeight: FontWeight.w600)),
+          Text(
+            'POLLING',
+            style: _tinyStyle.copyWith(fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: 4),
           Row(
             children: [
-              Expanded(child: _sessionStatRow('Avg Latency', '${s.pollLatencyAvg.toStringAsFixed(1)} ms')),
-              Expanded(child: _sessionStatRow('Peak Latency', '${s.pollLatencyPeak} ms')),
-              Expanded(child: _sessionStatRow('WMI Reads', '${_wmi.totalReads}')),
-              Expanded(child: _sessionStatRow('WMI Writes', '${_wmi.totalWrites}')),
+              Expanded(
+                child: _sessionStatRow(
+                  'Avg Latency',
+                  '${s.pollLatencyAvg.toStringAsFixed(1)} ms',
+                ),
+              ),
+              Expanded(
+                child: _sessionStatRow(
+                  'Peak Latency',
+                  '${s.pollLatencyPeak} ms',
+                ),
+              ),
+              Expanded(
+                child: _sessionStatRow('WMI Reads', '${_wmi.totalReads}'),
+              ),
+              Expanded(
+                child: _sessionStatRow('WMI Writes', '${_wmi.totalWrites}'),
+              ),
             ],
           ),
 
@@ -1409,27 +1752,36 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${events.length} events logged this session',
-              style: _tinyStyle.copyWith(fontStyle: FontStyle.italic)),
+          Text(
+            '${events.length} events logged this session',
+            style: _tinyStyle.copyWith(fontStyle: FontStyle.italic),
+          ),
           if (events.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text('No thermal events detected yet. Events are logged when '
-                  'temperatures cross the threshold (${_monitor.thermalThreshold}C), '
-                  'spike (>5C jump), or throttle is detected.',
-                  style: _mutedStyle),
+              child: Text(
+                'No thermal events detected yet. Events are logged when '
+                'temperatures cross the threshold (${_monitor.thermalThreshold}C), '
+                'spike (>5C jump), or throttle is detected.',
+                style: _mutedStyle,
+              ),
             )
           else ...[
             const SizedBox(height: 8),
             ...events.reversed.take(20).map((e) {
               Color eventColor;
               switch (e.type) {
-                case 'threshold': eventColor = Colors.orange;
-                case 'spike': eventColor = Colors.amber;
-                case 'throttle': eventColor = Colors.red;
-                default: eventColor = Colors.white54;
+                case 'threshold':
+                  eventColor = Colors.orange;
+                case 'spike':
+                  eventColor = Colors.amber;
+                case 'throttle':
+                  eventColor = Colors.red;
+                default:
+                  eventColor = Colors.white54;
               }
-              final time = '${e.timestamp.hour.toString().padLeft(2, '0')}:'
+              final time =
+                  '${e.timestamp.hour.toString().padLeft(2, '0')}:'
                   '${e.timestamp.minute.toString().padLeft(2, '0')}:'
                   '${e.timestamp.second.toString().padLeft(2, '0')}';
               return Padding(
@@ -1439,21 +1791,35 @@ class _DashboardScreenState extends State<DashboardScreen>
                     Text(time, style: _monoStyle.copyWith(fontSize: 9)),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
+                      ),
                       decoration: BoxDecoration(
                         color: eventColor.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(2),
                       ),
-                      child: Text(e.type.toUpperCase(),
-                          style: TextStyle(color: eventColor, fontSize: 8,
-                              fontWeight: FontWeight.w600)),
+                      child: Text(
+                        e.type.toUpperCase(),
+                        style: TextStyle(
+                          color: eventColor,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 8),
-                    Text(e.sensor, style: _tinyStyle.copyWith(
-                        fontWeight: FontWeight.w600)),
+                    Text(
+                      e.sensor,
+                      style: _tinyStyle.copyWith(fontWeight: FontWeight.w600),
+                    ),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(e.description,
-                        style: _monoStyle.copyWith(fontSize: 9))),
+                    Expanded(
+                      child: Text(
+                        e.description,
+                        style: _monoStyle.copyWith(fontSize: 9),
+                      ),
+                    ),
                   ],
                 ),
               );
@@ -1481,12 +1847,17 @@ class _DashboardScreenState extends State<DashboardScreen>
           Row(
             children: [
               Icon(
-                bat.charging ? Icons.battery_charging_full
-                    : percent > 80 ? Icons.battery_full
-                    : percent > 50 ? Icons.battery_5_bar
-                    : percent > 20 ? Icons.battery_3_bar
+                bat.charging
+                    ? Icons.battery_charging_full
+                    : percent > 80
+                    ? Icons.battery_full
+                    : percent > 50
+                    ? Icons.battery_5_bar
+                    : percent > 20
+                    ? Icons.battery_3_bar
                     : Icons.battery_1_bar,
-                color: color, size: 32,
+                color: color,
+                size: 32,
               ),
               const SizedBox(width: 8),
               Text('$percent%', style: _bigValueStyle.copyWith(color: color)),
@@ -1494,22 +1865,31 @@ class _DashboardScreenState extends State<DashboardScreen>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(bat.powerSourceStr,
-                      style: _labelStyle.copyWith(color: color)),
+                  Text(
+                    bat.powerSourceStr,
+                    style: _labelStyle.copyWith(color: color),
+                  ),
                   Text(bat.statusStr, style: _tinyStyle),
                 ],
               ),
               const Spacer(),
               if (bat.critical)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.red.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: Colors.red.withValues(alpha: 0.5)),
+                    border: Border.all(
+                      color: Colors.red.withValues(alpha: 0.5),
+                    ),
                   ),
-                  child: Text('CRITICAL',
-                      style: _tinyStyle.copyWith(color: Colors.red)),
+                  child: Text(
+                    'CRITICAL',
+                    style: _tinyStyle.copyWith(color: Colors.red),
+                  ),
                 ),
             ],
           ),
@@ -1520,22 +1900,47 @@ class _DashboardScreenState extends State<DashboardScreen>
           // Capacity
           Row(
             children: [
-              _batteryStatItem('Remaining', '${bat.remainingCapacityWh.toStringAsFixed(1)} Wh'),
-              _batteryStatItem('Full Charge', '${bat.fullChargedCapacityWh.toStringAsFixed(1)} Wh'),
-              _batteryStatItem('Design', '${bat.designedCapacityWh.toStringAsFixed(1)} Wh'),
-              _batteryStatItem('Health', '${bat.healthPercent.toStringAsFixed(1)}%'),
+              _batteryStatItem(
+                'Remaining',
+                '${bat.remainingCapacityWh.toStringAsFixed(1)} Wh',
+              ),
+              _batteryStatItem(
+                'Full Charge',
+                '${bat.fullChargedCapacityWh.toStringAsFixed(1)} Wh',
+              ),
+              _batteryStatItem(
+                'Design',
+                '${bat.designedCapacityWh.toStringAsFixed(1)} Wh',
+              ),
+              _batteryStatItem(
+                'Health',
+                '${bat.healthPercent.toStringAsFixed(1)}%',
+              ),
             ],
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              _batteryStatItem('Voltage', '${bat.voltageV.toStringAsFixed(3)} V'),
-              _batteryStatItem('Charge Rate',
-                  bat.chargeRateMW > 0 ? '${bat.chargeRateW.toStringAsFixed(1)} W' : '--'),
-              _batteryStatItem('Discharge Rate',
-                  bat.dischargeRateMW > 0 ? '${bat.dischargeRateW.toStringAsFixed(1)} W' : '--'),
-              _batteryStatItem('Power',
-                  bat.powerW != 0 ? '${bat.powerW.toStringAsFixed(1)} W' : 'Idle'),
+              _batteryStatItem(
+                'Voltage',
+                '${bat.voltageV.toStringAsFixed(3)} V',
+              ),
+              _batteryStatItem(
+                'Charge Rate',
+                bat.chargeRateMW > 0
+                    ? '${bat.chargeRateW.toStringAsFixed(1)} W'
+                    : '--',
+              ),
+              _batteryStatItem(
+                'Discharge Rate',
+                bat.dischargeRateMW > 0
+                    ? '${bat.dischargeRateW.toStringAsFixed(1)} W'
+                    : '--',
+              ),
+              _batteryStatItem(
+                'Power',
+                bat.powerW != 0 ? '${bat.powerW.toStringAsFixed(1)} W' : 'Idle',
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -1543,7 +1948,10 @@ class _DashboardScreenState extends State<DashboardScreen>
             children: [
               _batteryStatItem('Chemistry', bat.chemistryStr),
               _batteryStatItem('Cycles', '${bat.cycleCount}'),
-              _batteryStatItem('Tech', bat.technology == 1 ? 'Rechargeable' : 'Non-rechargeable'),
+              _batteryStatItem(
+                'Tech',
+                bat.technology == 1 ? 'Rechargeable' : 'Non-rechargeable',
+              ),
               _batteryStatItem('Name', bat.deviceName),
             ],
           ),
@@ -1554,11 +1962,15 @@ class _DashboardScreenState extends State<DashboardScreen>
               _batteryStatItem('Serial', bat.serialNumber),
               _batteryStatItem('UniqueID', bat.uniqueID),
               if (bat.estimatedHoursRemaining != null)
-                _batteryStatItem('Est. Remaining',
-                    '${bat.estimatedHoursRemaining!.toStringAsFixed(1)} h')
+                _batteryStatItem(
+                  'Est. Remaining',
+                  '${bat.estimatedHoursRemaining!.toStringAsFixed(1)} h',
+                )
               else if (bat.estimatedHoursToFull != null)
-                _batteryStatItem('Est. Full',
-                    '${bat.estimatedHoursToFull!.toStringAsFixed(1)} h')
+                _batteryStatItem(
+                  'Est. Full',
+                  '${bat.estimatedHoursToFull!.toStringAsFixed(1)} h',
+                )
               else
                 _batteryStatItem('Est. Time', '--'),
             ],
@@ -1587,8 +1999,10 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget _batteryHealthPanel() {
     final bat = _bat;
     final healthColor = bat.healthPercent > 80
-        ? Colors.greenAccent : bat.healthPercent > 60
-        ? Colors.amber : Colors.red;
+        ? Colors.greenAccent
+        : bat.healthPercent > 60
+        ? Colors.amber
+        : Colors.red;
 
     return _card(
       child: Column(
@@ -1609,29 +2023,45 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ),
               ),
               const SizedBox(width: 16),
-              Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Battery Health', style: _labelStyle),
-                  const SizedBox(height: 4),
-                  _insightRow('Health Rating',
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Battery Health', style: _labelStyle),
+                    const SizedBox(height: 4),
+                    _insightRow(
+                      'Health Rating',
                       _healthRating(bat.healthPercent),
-                      valueColor: healthColor),
-                  _insightRow('Wear Level',
+                      valueColor: healthColor,
+                    ),
+                    _insightRow(
+                      'Wear Level',
                       '${bat.wearPercent.toStringAsFixed(1)}%',
-                      valueColor: bat.wearPercent > 20 ? Colors.orange : Colors.greenAccent),
-                  _insightRow('Capacity Lost',
-                      '${bat.capacityLostWh.toStringAsFixed(1)} Wh'),
-                  _insightRow('Design Capacity',
-                      '${bat.designedCapacityWh.toStringAsFixed(1)} Wh'),
-                  _insightRow('Full Charge Capacity',
-                      '${bat.fullChargedCapacityWh.toStringAsFixed(1)} Wh'),
-                  _insightRow('Cycle Count', '${bat.cycleCount}'),
-                  if (bat.cycleCount > 0 && bat.wearPercent > 0)
-                    _insightRow('Wear per Cycle',
-                        '${(bat.wearPercent / bat.cycleCount).toStringAsFixed(3)}%'),
-                ],
-              )),
+                      valueColor: bat.wearPercent > 20
+                          ? Colors.orange
+                          : Colors.greenAccent,
+                    ),
+                    _insightRow(
+                      'Capacity Lost',
+                      '${bat.capacityLostWh.toStringAsFixed(1)} Wh',
+                    ),
+                    _insightRow(
+                      'Design Capacity',
+                      '${bat.designedCapacityWh.toStringAsFixed(1)} Wh',
+                    ),
+                    _insightRow(
+                      'Full Charge Capacity',
+                      '${bat.fullChargedCapacityWh.toStringAsFixed(1)} Wh',
+                    ),
+                    _insightRow('Cycle Count', '${bat.cycleCount}'),
+                    if (bat.cycleCount > 0 && bat.wearPercent > 0)
+                      _insightRow(
+                        'Wear per Cycle',
+                        '${(bat.wearPercent / bat.cycleCount).toStringAsFixed(3)}%',
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
         ],
@@ -1655,8 +2085,12 @@ class _DashboardScreenState extends State<DashboardScreen>
     final bat = _bat;
     final s = _monitor.sessionStats;
     final totalTime = s.timeOnACSeconds + s.timeOnBatterySeconds;
-    final acPercent = totalTime > 0 ? (s.timeOnACSeconds / totalTime * 100) : 0.0;
-    final batPercent = totalTime > 0 ? (s.timeOnBatterySeconds / totalTime * 100) : 0.0;
+    final acPercent = totalTime > 0
+        ? (s.timeOnACSeconds / totalTime * 100)
+        : 0.0;
+    final batPercent = totalTime > 0
+        ? (s.timeOnBatterySeconds / totalTime * 100)
+        : 0.0;
 
     return _card(
       child: Column(
@@ -1665,50 +2099,76 @@ class _DashboardScreenState extends State<DashboardScreen>
           // Power source indicator
           Row(
             children: [
-              Icon(bat.powerOnline ? Icons.power : Icons.battery_std,
-                  color: bat.powerOnline ? Colors.greenAccent : Colors.amber,
-                  size: 24),
+              Icon(
+                bat.powerOnline ? Icons.power : Icons.battery_std,
+                color: bat.powerOnline ? Colors.greenAccent : Colors.amber,
+                size: 24,
+              ),
               const SizedBox(width: 8),
-              Text(bat.powerOnline ? 'AC Power Connected' : 'Running on Battery',
-                  style: _labelStyle.copyWith(
-                      color: bat.powerOnline ? Colors.greenAccent : Colors.amber)),
+              Text(
+                bat.powerOnline ? 'AC Power Connected' : 'Running on Battery',
+                style: _labelStyle.copyWith(
+                  color: bat.powerOnline ? Colors.greenAccent : Colors.amber,
+                ),
+              ),
             ],
           ),
           const Divider(height: 16, color: Colors.white12),
 
           // Current power draw
-          _insightRow('Current Power Draw',
-              bat.powerW != 0
-                  ? '${bat.powerW.abs().toStringAsFixed(1)} W ${bat.powerW > 0 ? '(charging)' : '(discharging)'}'
-                  : 'Idle'),
-          _insightRow('Current Voltage', '${bat.voltageV.toStringAsFixed(3)} V'),
+          _insightRow(
+            'Current Power Draw',
+            bat.powerW != 0
+                ? '${bat.powerW.abs().toStringAsFixed(1)} W ${bat.powerW > 0 ? '(charging)' : '(discharging)'}'
+                : 'Idle',
+          ),
+          _insightRow(
+            'Current Voltage',
+            '${bat.voltageV.toStringAsFixed(3)} V',
+          ),
           if (bat.charging)
-            _insightRow('Charge Rate', '${bat.chargeRateW.toStringAsFixed(1)} W'),
+            _insightRow(
+              'Charge Rate',
+              '${bat.chargeRateW.toStringAsFixed(1)} W',
+            ),
           if (bat.discharging)
-            _insightRow('Discharge Rate', '${bat.dischargeRateW.toStringAsFixed(1)} W'),
+            _insightRow(
+              'Discharge Rate',
+              '${bat.dischargeRateW.toStringAsFixed(1)} W',
+            ),
 
           const Divider(height: 16, color: Colors.white12),
 
           // Time estimates
           if (bat.estimatedHoursRemaining != null) ...[
-            _insightRow('Est. Battery Life',
-                _formatDuration(Duration(
-                    minutes: (bat.estimatedHoursRemaining! * 60).round())),
-                valueColor: Colors.amber),
-            _insightRow('At Current Workload',
-                '${bat.dischargeRateW.toStringAsFixed(1)} W draw'),
+            _insightRow(
+              'Est. Battery Life',
+              _formatDuration(
+                Duration(minutes: (bat.estimatedHoursRemaining! * 60).round()),
+              ),
+              valueColor: Colors.amber,
+            ),
+            _insightRow(
+              'At Current Workload',
+              '${bat.dischargeRateW.toStringAsFixed(1)} W draw',
+            ),
           ],
           if (bat.estimatedHoursToFull != null)
-            _insightRow('Est. Time to Full',
-                _formatDuration(Duration(
-                    minutes: (bat.estimatedHoursToFull! * 60).round())),
-                valueColor: Colors.greenAccent),
+            _insightRow(
+              'Est. Time to Full',
+              _formatDuration(
+                Duration(minutes: (bat.estimatedHoursToFull! * 60).round()),
+              ),
+              valueColor: Colors.greenAccent,
+            ),
 
           const Divider(height: 16, color: Colors.white12),
 
           // AC vs Battery time
-          Text('POWER SOURCE DISTRIBUTION', style: _tinyStyle.copyWith(
-              fontWeight: FontWeight.w600)),
+          Text(
+            'POWER SOURCE DISTRIBUTION',
+            style: _tinyStyle.copyWith(fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: 4),
           if (totalTime > 0) ...[
             // Visual bar
@@ -1721,12 +2181,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                     if (acPercent > 0)
                       Expanded(
                         flex: acPercent.round().clamp(1, 100),
-                        child: Container(color: Colors.greenAccent.withValues(alpha: 0.7)),
+                        child: Container(
+                          color: Colors.greenAccent.withValues(alpha: 0.7),
+                        ),
                       ),
                     if (batPercent > 0)
                       Expanded(
                         flex: batPercent.round().clamp(1, 100),
-                        child: Container(color: Colors.amber.withValues(alpha: 0.7)),
+                        child: Container(
+                          color: Colors.amber.withValues(alpha: 0.7),
+                        ),
                       ),
                   ],
                 ),
@@ -1735,12 +2199,18 @@ class _DashboardScreenState extends State<DashboardScreen>
             const SizedBox(height: 4),
             Row(
               children: [
-                Expanded(child: Text(
+                Expanded(
+                  child: Text(
                     'AC: ${_formatDuration(Duration(seconds: s.timeOnACSeconds.round()))} (${acPercent.toStringAsFixed(1)}%)',
-                    style: _tinyStyle.copyWith(color: Colors.greenAccent))),
-                Expanded(child: Text(
+                    style: _tinyStyle.copyWith(color: Colors.greenAccent),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
                     'Battery: ${_formatDuration(Duration(seconds: s.timeOnBatterySeconds.round()))} (${batPercent.toStringAsFixed(1)}%)',
-                    style: _tinyStyle.copyWith(color: Colors.amber))),
+                    style: _tinyStyle.copyWith(color: Colors.amber),
+                  ),
+                ),
               ],
             ),
           ] else
@@ -1762,34 +2232,64 @@ class _DashboardScreenState extends State<DashboardScreen>
         children: [
           Row(
             children: [
-              Expanded(child: _energyStat('Total Energy Consumed',
+              Expanded(
+                child: _energyStat(
+                  'Total Energy Consumed',
                   '${s.totalEnergyConsumedWh.toStringAsFixed(3)} Wh',
-                  Icons.trending_down, Colors.orange)),
-              Expanded(child: _energyStat('Total Energy Charged',
+                  Icons.trending_down,
+                  Colors.orange,
+                ),
+              ),
+              Expanded(
+                child: _energyStat(
+                  'Total Energy Charged',
                   '${s.totalEnergyChargedWh.toStringAsFixed(3)} Wh',
-                  Icons.trending_up, Colors.greenAccent)),
+                  Icons.trending_up,
+                  Colors.greenAccent,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: _energyStat('Avg Power Draw',
+              Expanded(
+                child: _energyStat(
+                  'Avg Power Draw',
                   '${s.avgPowerDrawW.toStringAsFixed(1)} W',
-                  Icons.speed, Colors.amber)),
-              Expanded(child: _energyStat('Peak Discharge',
+                  Icons.speed,
+                  Colors.amber,
+                ),
+              ),
+              Expanded(
+                child: _energyStat(
+                  'Peak Discharge',
                   '${s.peakDischargePowerW.toStringAsFixed(1)} W',
-                  Icons.flash_on, Colors.red)),
+                  Icons.flash_on,
+                  Colors.red,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: _energyStat('Peak Charge Rate',
+              Expanded(
+                child: _energyStat(
+                  'Peak Charge Rate',
                   '${s.peakChargePowerW.toStringAsFixed(1)} W',
-                  Icons.bolt, Colors.greenAccent)),
-              Expanded(child: _energyStat('Power Samples',
+                  Icons.bolt,
+                  Colors.greenAccent,
+                ),
+              ),
+              Expanded(
+                child: _energyStat(
+                  'Power Samples',
                   '${s.powerSampleCount}',
-                  Icons.analytics, Colors.white54)),
+                  Icons.analytics,
+                  Colors.white54,
+                ),
+              ),
             ],
           ),
         ],
@@ -1822,20 +2322,40 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sparkline('Battery %', _monitor.history.batteryPercent, '%',
-              _batteryColor(_bat.estimatedChargePercent, _bat.charging)),
+          _sparkline(
+            'Battery %',
+            _monitor.history.batteryPercent,
+            '%',
+            _batteryColor(_bat.estimatedChargePercent, _bat.charging),
+          ),
           const SizedBox(height: 12),
-          _sparkline('Voltage', _monitor.history.batteryVoltage, ' V',
-              Colors.purple),
+          _sparkline(
+            'Voltage',
+            _monitor.history.batteryVoltage,
+            ' V',
+            Colors.purple,
+          ),
           const SizedBox(height: 12),
-          _sparkline('Power', _monitor.history.batteryPower, ' W',
-              Colors.amber),
+          _sparkline(
+            'Power',
+            _monitor.history.batteryPower,
+            ' W',
+            Colors.amber,
+          ),
           const SizedBox(height: 12),
-          _sparkline('Charge Rate', _monitor.history.batteryChargeRate, ' W',
-              Colors.greenAccent),
+          _sparkline(
+            'Charge Rate',
+            _monitor.history.batteryChargeRate,
+            ' W',
+            Colors.greenAccent,
+          ),
           const SizedBox(height: 12),
-          _sparkline('Discharge Rate', _monitor.history.batteryDischargeRate, ' W',
-              Colors.orange),
+          _sparkline(
+            'Discharge Rate',
+            _monitor.history.batteryDischargeRate,
+            ' W',
+            Colors.orange,
+          ),
         ],
       ),
     );
@@ -1850,33 +2370,65 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sparkline('CPU Temp', _monitor.history.cpuTemp, '\u00B0C',
-              _tempColor(_snap.cpuTemp)),
+          _sparkline(
+            'CPU Temp',
+            _monitor.history.cpuTemp,
+            '\u00B0C',
+            _tempColor(_snap.cpuTemp),
+          ),
           const SizedBox(height: 12),
-          _sparkline('GPU Temp', _monitor.history.gpuTemp, '\u00B0C',
-              _tempColor(_snap.gpuTemp)),
+          _sparkline(
+            'GPU Temp',
+            _monitor.history.gpuTemp,
+            '\u00B0C',
+            _tempColor(_snap.gpuTemp),
+          ),
           const SizedBox(height: 12),
-          _sparkline('Fan1 RPM', _monitor.history.fan1RPM, ' RPM',
-              const Color(0xFF44DDFF)),
+          _sparkline(
+            'Fan1 RPM',
+            _monitor.history.fan1RPM,
+            ' RPM',
+            const Color(0xFF44DDFF),
+          ),
           const SizedBox(height: 12),
-          _sparkline('Fan2 RPM', _monitor.history.fan2RPM, ' RPM',
-              const Color(0xFF44DDFF)),
+          _sparkline(
+            'Fan2 RPM',
+            _monitor.history.fan2RPM,
+            ' RPM',
+            const Color(0xFF44DDFF),
+          ),
           const SizedBox(height: 12),
-          _sparkline('Fan1 Duty', _monitor.history.fan1Duty, '%',
-              Colors.purple[200]!),
+          _sparkline(
+            'Fan1 Duty',
+            _monitor.history.fan1Duty,
+            '%',
+            Colors.purple[200]!,
+          ),
           const SizedBox(height: 12),
-          _sparkline('Fan2 Duty', _monitor.history.fan2Duty, '%',
-              Colors.purple[200]!),
+          _sparkline(
+            'Fan2 Duty',
+            _monitor.history.fan2Duty,
+            '%',
+            Colors.purple[200]!,
+          ),
           const SizedBox(height: 12),
-          _sparkline('Poll Latency', _monitor.history.pollLatency, 'ms',
-              Colors.amber),
+          _sparkline(
+            'Poll Latency',
+            _monitor.history.pollLatency,
+            'ms',
+            Colors.amber,
+          ),
         ],
       ),
     );
   }
 
   Widget _sparkline(
-      String label, SensorHistory history, String unit, Color color) {
+    String label,
+    SensorHistory history,
+    String unit,
+    Color color,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1936,14 +2488,25 @@ class _DashboardScreenState extends State<DashboardScreen>
         return;
       }
       _rgbTickCount++;
-      final elapsed = DateTime.now().difference(_rgbStartTime).inMilliseconds / 1000.0;
+      final elapsed =
+          DateTime.now().difference(_rgbStartTime).inMilliseconds / 1000.0;
       final spd = _rgbSpeed;
 
-      Color finalColor = Color.fromARGB(255, _rgbR.round(), _rgbG.round(), _rgbB.round());
+      Color finalColor = Color.fromARGB(
+        255,
+        _rgbR.round(),
+        _rgbG.round(),
+        _rgbB.round(),
+      );
 
       switch (type) {
         case 'Static':
-          finalColor = Color.fromARGB(255, _rgbR.round(), _rgbG.round(), _rgbB.round());
+          finalColor = Color.fromARGB(
+            255,
+            _rgbR.round(),
+            _rgbG.round(),
+            _rgbB.round(),
+          );
           _applyKeyboardColor(finalColor);
           timer.cancel(); // No need to continue ticking for Static
           return;
@@ -1965,8 +2528,18 @@ class _DashboardScreenState extends State<DashboardScreen>
 
         case 'ColorCycle':
           final t = (math.sin(elapsed * spd * math.pi) + 1) / 2;
-          final startC = Color.fromARGB(255, _rgbR.round(), _rgbG.round(), _rgbB.round());
-          final endC = Color.fromARGB(255, 255 - _rgbR.round(), 255 - _rgbG.round(), 255 - _rgbB.round());
+          final startC = Color.fromARGB(
+            255,
+            _rgbR.round(),
+            _rgbG.round(),
+            _rgbB.round(),
+          );
+          final endC = Color.fromARGB(
+            255,
+            255 - _rgbR.round(),
+            255 - _rgbG.round(),
+            255 - _rgbB.round(),
+          );
           finalColor = Color.lerp(startC, endC, t) ?? startC;
           break;
 
@@ -2009,15 +2582,20 @@ class _DashboardScreenState extends State<DashboardScreen>
 
         case 'NeonPulse':
           const cols = [
-            Color(0xFFFF00FF), Color(0xFF00FFFF), Color(0xFFFFFF00),
-            Color(0xFFFF0064), Color(0xFF00FF64), Color(0xFF6400FF),
+            Color(0xFFFF00FF),
+            Color(0xFF00FFFF),
+            Color(0xFFFFFF00),
+            Color(0xFFFF0064),
+            Color(0xFF00FF64),
+            Color(0xFF6400FF),
           ];
           final pos = (elapsed * spd * 0.5) % cols.length;
           final i = pos.floor();
           final t = pos - i;
           final j = (i + 1) % cols.length;
           final c = Color.lerp(cols[i], cols[j], t) ?? cols[i];
-          final pulse = (math.sin(elapsed * spd * math.pi * 3) + 1) / 2 * 0.3 + 0.7;
+          final pulse =
+              (math.sin(elapsed * spd * math.pi * 3) + 1) / 2 * 0.3 + 0.7;
           finalColor = Color.fromARGB(
             255,
             (c.red * pulse).round().clamp(0, 255),
@@ -2028,8 +2606,12 @@ class _DashboardScreenState extends State<DashboardScreen>
 
         case 'Sunset':
           const cols = [
-            Color(0xFFFF3C00), Color(0xFFFF7800), Color(0xFFFFB428),
-            Color(0xFFC8321E), Color(0xFFB41E3C), Color(0xFFFF5014),
+            Color(0xFFFF3C00),
+            Color(0xFFFF7800),
+            Color(0xFFFFB428),
+            Color(0xFFC8321E),
+            Color(0xFFB41E3C),
+            Color(0xFFFF5014),
           ];
           final pos = (elapsed * spd * 0.3) % cols.length;
           final i = pos.floor();
@@ -2040,15 +2622,19 @@ class _DashboardScreenState extends State<DashboardScreen>
 
         case 'Ocean':
           const cols = [
-            Color(0xFF0032B4), Color(0xFF0096C8), Color(0xFF00C8C8),
-            Color(0xFF0064A0), Color(0xFF143C8C),
+            Color(0xFF0032B4),
+            Color(0xFF0096C8),
+            Color(0xFF00C8C8),
+            Color(0xFF0064A0),
+            Color(0xFF143C8C),
           ];
           final pos = (elapsed * spd * 0.3) % cols.length;
           final i = pos.floor();
           final t = pos - i;
           final j = (i + 1) % cols.length;
           final c = Color.lerp(cols[i], cols[j], t) ?? cols[i];
-          final w = (math.sin(elapsed * spd * math.pi * 0.8) + 1) / 2 * 0.2 + 0.8;
+          final w =
+              (math.sin(elapsed * spd * math.pi * 0.8) + 1) / 2 * 0.2 + 0.8;
           finalColor = Color.fromARGB(
             255,
             (c.red * w).round().clamp(0, 255),
@@ -2080,7 +2666,16 @@ class _DashboardScreenState extends State<DashboardScreen>
     _wmi.write('SetKBLED', arg);
   }
 
-  Widget _rgbSliderRow(String label, double value, Color color, ValueChanged<double> onChanged, {double min = 0, double max = 255, int? divisions, String Function(double)? valueSuffix}) {
+  Widget _rgbSliderRow(
+    String label,
+    double value,
+    Color color,
+    ValueChanged<double> onChanged, {
+    double min = 0,
+    double max = 255,
+    int? divisions,
+    String Function(double)? valueSuffix,
+  }) {
     return Row(
       children: [
         SizedBox(
@@ -2172,7 +2767,11 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
             const SizedBox(width: 6),
             Text(
-              effectName == 'ColorCycle' ? 'Color Cycle' : effectName == 'NeonPulse' ? 'Neon Pulse' : effectName,
+              effectName == 'ColorCycle'
+                  ? 'Color Cycle'
+                  : effectName == 'NeonPulse'
+                  ? 'Neon Pulse'
+                  : effectName,
               style: _labelStyle.copyWith(
                 color: active ? Colors.white : Colors.white70,
                 fontSize: 11,
@@ -2214,9 +2813,14 @@ class _DashboardScreenState extends State<DashboardScreen>
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
-      child: Text(label,
-          style: TextStyle(
-              color: color, fontSize: 10, fontWeight: FontWeight.w600)),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 
@@ -2277,61 +2881,59 @@ class _DashboardScreenState extends State<DashboardScreen>
   // ═══════════════════════════════════════════════════════════════
 
   TextStyle get _titleStyle => GoogleFonts.saira(
-        color: Colors.white,
-        fontSize: 18,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 4,
-      );
+    color: Colors.white,
+    fontSize: 18,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 4,
+  );
 
   TextStyle get _sectionStyle => GoogleFonts.saira(
-        color: Colors.white54,
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 2,
-      );
+    color: Colors.white54,
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 2,
+  );
 
   TextStyle get _headerStyle => GoogleFonts.saira(
-        color: Colors.white,
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-      );
+    color: Colors.white,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+  );
 
   TextStyle get _labelStyle => GoogleFonts.saira(
-        color: Colors.white70,
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-      );
+    color: Colors.white70,
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+  );
 
   TextStyle get _bigValueStyle => GoogleFonts.saira(
-        color: Colors.white,
-        fontSize: 28,
-        fontWeight: FontWeight.w700,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      );
+    color: Colors.white,
+    fontSize: 28,
+    fontWeight: FontWeight.w700,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
 
   TextStyle get _medValueStyle => GoogleFonts.saira(
-        color: Colors.white70,
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      );
+    color: Colors.white70,
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
 
   TextStyle get _tinyStyle => GoogleFonts.saira(
-        color: Colors.white38,
-        fontSize: 9,
-        fontWeight: FontWeight.w400,
-      );
+    color: Colors.white38,
+    fontSize: 9,
+    fontWeight: FontWeight.w400,
+  );
 
   TextStyle get _monoStyle => GoogleFonts.sourceCodePro(
-        color: Colors.white54,
-        fontSize: 10,
-        fontWeight: FontWeight.w400,
-      );
+    color: Colors.white54,
+    fontSize: 10,
+    fontWeight: FontWeight.w400,
+  );
 
-  TextStyle get _mutedStyle => GoogleFonts.saira(
-        color: Colors.white38,
-        fontSize: 12,
-      );
+  TextStyle get _mutedStyle =>
+      GoogleFonts.saira(color: Colors.white38, fontSize: 12);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -2417,8 +3019,8 @@ class _CurvePainter extends CustomPainter {
     if (cpuPoints.isEmpty || gpuPoints.isEmpty) return;
 
     // Colors
-    const cpuColor = Color(0xFF66FF88);  // Vibrant green
-    const gpuColor = Color(0xFFFF9933);  // Vibrant orange
+    const cpuColor = Color(0xFF66FF88); // Vibrant green
+    const gpuColor = Color(0xFFFF9933); // Vibrant orange
 
     // Background grid
     final gridPaint = Paint()
@@ -2488,7 +3090,8 @@ class _CurvePainter extends CustomPainter {
       canvas.drawCircle(
         Offset(x, y),
         isSelected ? 6 : 3,
-        Paint()..color = gpuColor.withValues(alpha: selectedFanTab == 1 ? 1.0 : 0.4),
+        Paint()
+          ..color = gpuColor.withValues(alpha: selectedFanTab == 1 ? 1.0 : 0.4),
       );
       if (isSelected) {
         canvas.drawCircle(
@@ -2512,7 +3115,8 @@ class _CurvePainter extends CustomPainter {
       canvas.drawCircle(
         Offset(x, y),
         isSelected ? 6 : 3,
-        Paint()..color = cpuColor.withValues(alpha: selectedFanTab == 0 ? 1.0 : 0.4),
+        Paint()
+          ..color = cpuColor.withValues(alpha: selectedFanTab == 0 ? 1.0 : 0.4),
       );
       if (isSelected) {
         canvas.drawCircle(
@@ -2556,10 +3160,17 @@ class _CurvePainter extends CustomPainter {
       final x = ((t - 30) / (100 - 30)) * size.width;
       textPainter.text = TextSpan(
         text: '${t}C',
-        style: TextStyle(color: Colors.white.withValues(alpha: 0.3), fontSize: 7, fontFamily: 'monospace'),
+        style: TextStyle(
+          color: Colors.white.withValues(alpha: 0.3),
+          fontSize: 7,
+          fontFamily: 'monospace',
+        ),
       );
       textPainter.layout();
-      textPainter.paint(canvas, Offset(x - textPainter.width / 2, size.height - 10));
+      textPainter.paint(
+        canvas,
+        Offset(x - textPainter.width / 2, size.height - 10),
+      );
     }
 
     // Y-Axis Speed labels (0%, 50%, 100%)
@@ -2568,10 +3179,25 @@ class _CurvePainter extends CustomPainter {
       final y = size.height - (d / 100.0) * size.height;
       textPainter.text = TextSpan(
         text: '$d%',
-        style: TextStyle(color: Colors.white.withValues(alpha: 0.3), fontSize: 7, fontFamily: 'monospace'),
+        style: TextStyle(
+          color: Colors.white.withValues(alpha: 0.3),
+          fontSize: 7,
+          fontFamily: 'monospace',
+        ),
       );
       textPainter.layout();
-      textPainter.paint(canvas, Offset(2, y - (d == 100 ? 0 : d == 0 ? 8 : 4)));
+      textPainter.paint(
+        canvas,
+        Offset(
+          2,
+          y -
+              (d == 100
+                  ? 0
+                  : d == 0
+                  ? 8
+                  : 4),
+        ),
+      );
     }
   }
 
@@ -2642,10 +3268,13 @@ class _GaugePainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     );
     textPainter.layout();
-    textPainter.paint(canvas, Offset(
-      center.dx - textPainter.width / 2,
-      center.dy - textPainter.height / 2 + 2,
-    ));
+    textPainter.paint(
+      canvas,
+      Offset(
+        center.dx - textPainter.width / 2,
+        center.dy - textPainter.height / 2 + 2,
+      ),
+    );
   }
 
   @override

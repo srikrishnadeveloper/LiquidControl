@@ -9,7 +9,7 @@ LiquidControl communicates directly with your laptop's low-level **Embedded Cont
 # Repository Contents
 
 This repository represents a unified, complete developer and power-user toolkit:
-1. **`LiquidControl` (Flutter Dashboard):** A beautiful, glassmorphic dark-theme desktop dashboard featuring **direct drag-and-drop dual fan curve controls**, real-time polling analytics, and a split side-by-side keyboard backlight mixer with 10 math-driven animated effects.
+1. **`LiquidControl` (Flutter Dashboard):** A beautiful, glassmorphic dark-theme dashboard featuring **direct drag-and-drop dual fan curve controls**, real-time polling analytics, and a keyboard backlight mixer with 10 math-driven animated effects. The interface adapts from wide desktop control panels into stacked touch-friendly telemetry, cooling, lighting, insight, and battery workflows on compact screens.
 2. **`kb_rgb_control_powershell` (PowerShell WPF CLI & GUI):** A super lightweight, lightning-fast PowerShell WPF app that wraps the same low-level keyboard lighting API into a standalone Windows `.exe` with zero installation required, perfect for running in the background or embedding in startup scripts.
 
 ---
