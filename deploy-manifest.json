@@ -4,7 +4,7 @@
   "size": 784
  },
  "flutter_bootstrap.js": {
-  "sha": "bc90bcfe45e50899a6ea157b1bd5bd4f71eb3a53",
+  "sha": "0f84e9743736d21e6a75311ebfb5bac2aa516498",
   "size": 14127
  },
  "index.html": {
@@ -16,8 +16,8 @@
   "size": 942
  },
  "main.dart.js": {
-  "sha": "1d09f3d3e0ec73bda93d74df7575619955108fed",
-  "size": 2274219
+  "sha": "5dc3a5c0c49584491e3a0d639a5f94c1c22baa23",
+  "size": 2316804
  },
  ".last_build_id": {
   "sha": "32e9286bd566b5de1f615fd5d4189a9eb99d076b",

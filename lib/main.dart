@@ -204,6 +204,36 @@ class _DashboardScreenState extends State<DashboardScreen>
   //  HEADER
   // ═══════════════════════════════════════════════════════════════
 
+  // Judges and recruiters land here cold — a bare badge reads as a warning
+  // instead of an explanation. The tap target spells out what the app is,
+  // that real hardware control exists in the Windows build, and why the
+  // numbers move on their own.
+  void _showDemoInfo(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF14181F),
+        title: Text('LiquidControl — live demo', style: _titleStyle.copyWith(fontSize: 16)),
+        content: Text(
+          'LiquidControl is a Windows desktop app that directly controls '
+          'Clevo/Tongfang laptop hardware: per-fan curves, thermal telemetry, '
+          'keyboard RGB (10 math-driven effects), and battery wear analytics — '
+          'through WMI and EC registers, not vendor software.\n\n'
+          'This browser build runs on simulated telemetry so you can explore '
+          'the full interface anywhere. Values react realistically: drag a fan '
+          'curve point and watch RPMs chase the new duty cycle.',
+          style: _tinyStyle.copyWith(fontSize: 12, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Explore', style: TextStyle(color: Color(0xFF44DDFF))),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHeader() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -213,14 +243,17 @@ class _DashboardScreenState extends State<DashboardScreen>
           Text('LIQUID CONTROL', style: _titleStyle),
           if (WmiService.isDemoMode) ...[
             const SizedBox(width: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFF44DDFF).withValues(alpha: 0.12),
-                border: Border.all(color: const Color(0xFF44DDFF).withValues(alpha: 0.45)),
-                borderRadius: BorderRadius.circular(999),
+            GestureDetector(
+              onTap: () => _showDemoInfo(context),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF44DDFF).withValues(alpha: 0.12),
+                  border: Border.all(color: const Color(0xFF44DDFF).withValues(alpha: 0.45)),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text('DEMO DATA ⓘ', style: _tinyStyle.copyWith(color: const Color(0xFF44DDFF), fontWeight: FontWeight.w700)),
               ),
-              child: Text('DEMO DATA', style: _tinyStyle.copyWith(color: const Color(0xFF44DDFF), fontWeight: FontWeight.w700)),
             ),
           ],
           const Spacer(),
