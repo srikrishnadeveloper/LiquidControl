@@ -11,6 +11,21 @@ import 'services/wmi_service.dart';
 import 'services/system_monitor.dart';
 import 'controllers/fan_controller.dart';
 
+const liquidAccent = Color(0xFF7BC7D9);
+const liquidBackground = Color(0xFF0B0F14);
+const liquidSurface = Color(0xFF151C24);
+const liquidSurfaceRaised = Color(0xFF1B232D);
+const liquidBorder = Color(0xFF2A3541);
+
+const _defaultCurveTemplate = [
+  FanCurvePoint(30, 25),
+  FanCurvePoint(55, 45),
+  FanCurvePoint(75, 75),
+  FanCurvePoint(100, 100),
+];
+
+List<FanCurvePoint> _defaultCurvePoints() => _defaultCurveTemplate.toList();
+
 void main() {
   runApp(const LiquidControlApp());
 }
@@ -21,11 +36,11 @@ class LiquidControlApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Liquid Control',
+      title: 'LiquidControl',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true).copyWith(
-        scaffoldBackgroundColor: const Color(0xFF0A0A12),
-        textTheme: GoogleFonts.sairaTextTheme(ThemeData.dark().textTheme),
+        scaffoldBackgroundColor: liquidBackground,
+        textTheme: GoogleFonts.ibmPlexSansTextTheme(ThemeData.dark().textTheme),
       ),
       home: const DashboardScreen(),
     );
@@ -56,19 +71,9 @@ class _DashboardScreenState extends State<DashboardScreen>
   int? _draggedPointIndex; // null = none, 0 to 3
 
   // Custom curve editor state (exactly 4 points: start, 2 middle, end)
-  List<FanCurvePoint> _customCpuPoints = [
-    const FanCurvePoint(30, 25),
-    const FanCurvePoint(55, 45),
-    const FanCurvePoint(75, 75),
-    const FanCurvePoint(100, 100),
-  ];
+  List<FanCurvePoint> _customCpuPoints = _defaultCurvePoints();
 
-  List<FanCurvePoint> _customGpuPoints = [
-    const FanCurvePoint(30, 25),
-    const FanCurvePoint(55, 45),
-    const FanCurvePoint(75, 75),
-    const FanCurvePoint(100, 100),
-  ];
+  List<FanCurvePoint> _customGpuPoints = _defaultCurvePoints();
 
   // Debug log
   final List<String> _debugLog = [];
@@ -165,24 +170,29 @@ class _DashboardScreenState extends State<DashboardScreen>
         _buildHeader(),
         // Tab bar
         Container(
-          color: Colors.white.withValues(alpha: 0.03),
+          color: liquidSurfaceRaised,
           child: TabBar(
             controller: _tabCtrl,
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             labelColor: Colors.white,
-            unselectedLabelColor: Colors.white38,
-            indicatorColor: const Color(0xFF44DDFF),
-            labelStyle: GoogleFonts.saira(
-              fontSize: 11,
+            unselectedLabelColor: Colors.white54,
+            indicatorColor: liquidAccent,
+            labelStyle: GoogleFonts.ibmPlexSans(
+              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
+            unselectedLabelStyle: GoogleFonts.ibmPlexSans(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+            indicatorWeight: 2,
             tabs: const [
-              Tab(text: 'OVERVIEW'),
-              Tab(text: 'FAN CONTROL'),
-              Tab(text: 'KEYBOARD RGB'),
-              Tab(text: 'SYSTEM INSIGHTS'),
-              Tab(text: 'BATTERY & POWER'),
+              Tab(text: 'Overview'),
+              Tab(text: 'Fans'),
+              Tab(text: 'RGB'),
+              Tab(text: 'Insights'),
+              Tab(text: 'Power'),
             ],
           ),
         ),
@@ -233,10 +243,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text(
-              'Explore',
-              style: TextStyle(color: Color(0xFF44DDFF)),
-            ),
+            child: const Text('Explore', style: TextStyle(color: liquidAccent)),
           ),
         ],
       ),
@@ -250,51 +257,44 @@ class _DashboardScreenState extends State<DashboardScreen>
         horizontal: compact ? 12 : 16,
         vertical: 10,
       ),
-      color: Colors.white.withValues(alpha: 0.02),
+      color: liquidBackground,
       child: Row(
         children: [
           Text(
-            'LIQUID CONTROL',
-            style: compact
-                ? _titleStyle.copyWith(fontSize: 14, letterSpacing: 1.8)
-                : _titleStyle,
+            'LiquidControl',
+            style: compact ? _titleStyle.copyWith(fontSize: 14) : _titleStyle,
           ),
           if (WmiService.isDemoMode) ...[
             SizedBox(width: compact ? 6 : 10),
-            GestureDetector(
-              onTap: () => _showDemoInfo(context),
-              child: Container(
+            OutlinedButton.icon(
+              onPressed: () => _showDemoInfo(context),
+              icon: const Icon(Icons.info_outline, size: 14),
+              label: const Text('Demo data'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: liquidAccent,
+                backgroundColor: liquidAccent.withValues(alpha: 0.09),
+                side: BorderSide(color: liquidAccent.withValues(alpha: 0.38)),
                 padding: EdgeInsets.symmetric(
-                  horizontal: compact ? 5 : 7,
-                  vertical: 3,
+                  horizontal: compact ? 8 : 10,
+                  vertical: 5,
                 ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF44DDFF).withValues(alpha: 0.12),
-                  border: Border.all(
-                    color: const Color(0xFF44DDFF).withValues(alpha: 0.45),
-                  ),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  'DEMO DATA ⓘ',
-                  style: _tinyStyle.copyWith(
-                    color: const Color(0xFF44DDFF),
-                    fontWeight: FontWeight.w700,
-                    fontSize: compact ? 7.5 : 9,
-                  ),
+                minimumSize: const Size(0, 40),
+                textStyle: GoogleFonts.ibmPlexSans(
+                  fontSize: compact ? 10 : 11,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
           ],
           const Spacer(),
-          _headerStat('CPU', '${_snap.cpuTemp}C', _tempColor(_snap.cpuTemp)),
+          _headerStat('CPU', '${_snap.cpuTemp}°', _tempColor(_snap.cpuTemp)),
           SizedBox(width: compact ? 8 : 12),
-          _headerStat('GPU', '${_snap.gpuTemp}C', _tempColor(_snap.gpuTemp)),
+          _headerStat('GPU', '${_snap.gpuTemp}°', _tempColor(_snap.gpuTemp)),
           if (!compact) ...[
             const SizedBox(width: 12),
-            _headerStat('F1', '${_snap.fan1RPM}', const Color(0xFF44DDFF)),
+            _headerStat('F1', '${_snap.fan1RPM}', liquidAccent),
             const SizedBox(width: 12),
-            _headerStat('F2', '${_snap.fan2RPM}', const Color(0xFF44DDFF)),
+            _headerStat('F2', '${_snap.fan2RPM}', liquidAccent),
           ],
           SizedBox(width: compact ? 8 : 12),
           _headerStat(
@@ -365,7 +365,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // TEMPERATURES
-          Text('TEMPERATURES', style: _sectionStyle),
+          Text('Temperatures', style: _sectionStyle),
           const SizedBox(height: 8),
           _responsivePair(
             _tempCard(
@@ -384,11 +384,11 @@ class _DashboardScreenState extends State<DashboardScreen>
           const SizedBox(height: 16),
 
           // FAN SPEEDS
-          Text('FAN SPEEDS', style: _sectionStyle),
+          Text('Fan speeds', style: _sectionStyle),
           const SizedBox(height: 8),
           _responsivePair(
             _fanCard(
-              'FAN 1 (CPU)',
+              'Fan 1 · CPU',
               _snap.fan1RPM,
               _snap.fan1Duty,
               _snap.fan1MaxDuty,
@@ -397,7 +397,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               _monitor.fan1Efficiency,
             ),
             _fanCard(
-              'FAN 2 (GPU)',
+              'Fan 2 · GPU',
               _snap.fan2RPM,
               _snap.fan2Duty,
               _snap.fan2MaxDuty,
@@ -409,19 +409,19 @@ class _DashboardScreenState extends State<DashboardScreen>
           const SizedBox(height: 16),
 
           // QUICK BATTERY
-          Text('BATTERY', style: _sectionStyle),
+          Text('Battery', style: _sectionStyle),
           const SizedBox(height: 8),
           _batteryQuickPanel(),
           const SizedBox(height: 16),
 
           // SESSION STATS SUMMARY
-          Text('SESSION STATS', style: _sectionStyle),
+          Text('Session stats', style: _sectionStyle),
           const SizedBox(height: 8),
           _sessionStatsSummary(),
           const SizedBox(height: 16),
 
           // HISTORY GRAPHS
-          Text('HISTORY', style: _sectionStyle),
+          Text('History', style: _sectionStyle),
           const SizedBox(height: 8),
           _historySection(),
           const SizedBox(height: 32),
@@ -445,7 +445,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // SPACIOUS INTERACTIVE GRAPH BOX
-          Text('DRAG & DROP FAN SPEED GRAPH', style: _sectionStyle),
+          Text('Fan curve', style: _sectionStyle),
           const SizedBox(height: 8),
           _card(
             child: Column(
@@ -581,7 +581,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                               _draggedCurveIndex = null;
                               _draggedPointIndex = null;
                             });
-                            _applyActiveCurves();
+                            if (_fanCtrl.mode == FanMode.curve) {
+                              _applyActiveCurves();
+                            }
                           }
                         },
                         onPanCancel: () {
@@ -591,7 +593,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                               _draggedCurveIndex = null;
                               _draggedPointIndex = null;
                             });
-                            _applyActiveCurves();
+                            if (_fanCtrl.mode == FanMode.curve) {
+                              _applyActiveCurves();
+                            }
                           }
                         },
                         child: CustomPaint(
@@ -611,11 +615,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Instructions: Simply touch or click on any point on the Green (CPU) or Orange (GPU) curve lines and drag them up/down/left/right to customize speeds!',
-                  style: _tinyStyle.copyWith(
-                    fontStyle: FontStyle.italic,
-                    color: Colors.white54,
-                  ),
+                  'Drag a curve node to reshape cooling. Middle nodes move in temperature and duty; endpoints move vertically only.'
+                  '${_fanCurvesOverlap ? ' CPU and GPU curves currently overlap.' : ''}',
+                  style: _tinyStyle.copyWith(color: Colors.white54),
                 ),
               ],
             ),
@@ -623,7 +625,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           const SizedBox(height: 16),
 
           // PRESET COOLING MODES (Automatic, Maximum, Custom Curve)
-          Text('COOLING PRESETS', style: _sectionStyle),
+          Text('Cooling mode', style: _sectionStyle),
           const SizedBox(height: 8),
           _card(
             child: Column(
@@ -634,7 +636,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           SizedBox(
                             width: double.infinity,
                             child: _presetModeButton(
-                              'Automatic Mode',
+                              'Automatic control',
                               isAuto,
                               () async {
                                 await _fanCtrl.setAutoMode();
@@ -646,7 +648,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           SizedBox(
                             width: double.infinity,
                             child: _presetModeButton(
-                              'Full Maximum Speed',
+                              'Maximum speed',
                               isMax,
                               () async {
                                 await _fanCtrl.setFixedDuty(100);
@@ -658,7 +660,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           SizedBox(
                             width: double.infinity,
                             child: _presetModeButton(
-                              'Apply Custom Curve',
+                              'Apply custom curve',
                               isCurve,
                               () {
                                 _applyActiveCurves();
@@ -671,7 +673,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         children: [
                           Expanded(
                             child: _presetModeButton(
-                              'Automatic Mode',
+                              'Automatic control',
                               isAuto,
                               () async {
                                 await _fanCtrl.setAutoMode();
@@ -682,7 +684,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           const SizedBox(width: 10),
                           Expanded(
                             child: _presetModeButton(
-                              'Full Maximum Speed',
+                              'Maximum speed',
                               isMax,
                               () async {
                                 await _fanCtrl.setFixedDuty(100);
@@ -693,7 +695,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           const SizedBox(width: 10),
                           Expanded(
                             child: _presetModeButton(
-                              'Apply Custom Curve',
+                              'Apply custom curve',
                               isCurve,
                               () {
                                 _applyActiveCurves();
@@ -702,6 +704,53 @@ class _DashboardScreenState extends State<DashboardScreen>
                           ),
                         ],
                       ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    isCurve
+                        ? 'Curve edits apply live while custom mode is active.'
+                        : 'Curve edits stay local until you choose Apply custom curve.',
+                    style: _tinyStyle.copyWith(color: Colors.white54),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Wrap(
+                    spacing: 2,
+                    runSpacing: 0,
+                    children: [
+                      TextButton.icon(
+                        onPressed: _showCurvePointEditor,
+                        icon: const Icon(Icons.tune, size: 15),
+                        label: const Text('Point controls'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: liquidAccent,
+                          minimumSize: const Size(0, 40),
+                          textStyle: GoogleFonts.ibmPlexSans(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (!_customCurvesAreDefault)
+                        TextButton.icon(
+                          onPressed: _resetCustomCurves,
+                          icon: const Icon(Icons.restart_alt, size: 15),
+                          label: const Text('Reset curve'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white70,
+                            minimumSize: const Size(0, 40),
+                            textStyle: GoogleFonts.ibmPlexSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -722,17 +771,17 @@ class _DashboardScreenState extends State<DashboardScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // FAN EFFICIENCY
-          Text('FAN EFFICIENCY', style: _sectionStyle),
+          Text('Fan efficiency', style: _sectionStyle),
           const SizedBox(height: 8),
           _responsivePair(
             _fanEfficiencyCard(
-              'FAN 1 (CPU)',
+              'Fan 1 · CPU',
               _monitor.fan1Efficiency,
               _snap.fan1RPM,
               _snap.fan1Duty,
             ),
             _fanEfficiencyCard(
-              'FAN 2 (GPU)',
+              'Fan 2 · GPU',
               _monitor.fan2Efficiency,
               _snap.fan2RPM,
               _snap.fan2Duty,
@@ -741,7 +790,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           const SizedBox(height: 16),
 
           // SESSION STATISTICS (detailed)
-          Text('SESSION STATISTICS', style: _sectionStyle),
+          Text('Session statistics', style: _sectionStyle),
           const SizedBox(height: 8),
           _sessionStatsDetailed(),
           const SizedBox(height: 32),
@@ -761,31 +810,31 @@ class _DashboardScreenState extends State<DashboardScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // BATTERY STATUS
-          Text('BATTERY STATUS', style: _sectionStyle),
+          Text('Battery status', style: _sectionStyle),
           const SizedBox(height: 8),
           _batteryFullPanel(),
           const SizedBox(height: 16),
 
           // BATTERY HEALTH & WEAR
-          Text('BATTERY HEALTH & WEAR ANALYSIS', style: _sectionStyle),
+          Text('Battery health and wear', style: _sectionStyle),
           const SizedBox(height: 8),
           _batteryHealthPanel(),
           const SizedBox(height: 16),
 
           // POWER MANAGEMENT
-          Text('POWER MANAGEMENT', style: _sectionStyle),
+          Text('Power management', style: _sectionStyle),
           const SizedBox(height: 8),
           _powerManagementPanel(),
           const SizedBox(height: 16),
 
           // ENERGY TRACKING
-          Text('ENERGY TRACKING', style: _sectionStyle),
+          Text('Energy tracking', style: _sectionStyle),
           const SizedBox(height: 8),
           _energyTrackingPanel(),
           const SizedBox(height: 16),
 
           // BATTERY HISTORY GRAPHS
-          Text('BATTERY HISTORY', style: _sectionStyle),
+          Text('Battery history', style: _sectionStyle),
           const SizedBox(height: 8),
           _batteryHistorySection(),
           const SizedBox(height: 32),
@@ -806,7 +855,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('LIGHTING EFFECTS', style: _sectionStyle),
+          Text('Lighting effects', style: _sectionStyle),
           const SizedBox(height: 8),
           _card(
             child: GridView.count(
@@ -838,7 +887,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('COLOR CONFIGURATION', style: _sectionStyle),
+          Text('Color configuration', style: _sectionStyle),
           const SizedBox(height: 8),
           _card(
             child: Row(
@@ -866,12 +915,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                     children: [
                       Text(
                         active
-                            ? 'EFFECT: ${_rgbEffect.toUpperCase()}'
-                            : 'KEYBOARD LED OFF',
+                            ? 'Effect: ${_rgbEffect == 'ColorCycle'
+                                  ? 'Color Cycle'
+                                  : _rgbEffect == 'NeonPulse'
+                                  ? 'Neon Pulse'
+                                  : _rgbEffect}'
+                            : 'Keyboard LED off',
                         style: _headerStyle.copyWith(
-                          color: active
-                              ? const Color(0xFF44DDFF)
-                              : Colors.white54,
+                          color: active ? liquidAccent : Colors.white54,
                           fontSize: 12,
                         ),
                       ),
@@ -883,32 +934,30 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ],
                   ),
                 ),
-                GestureDetector(
-                  onTap: () {
+                OutlinedButton(
+                  onPressed: () {
                     _stopRgbEffect();
                     _applyKeyboardColor(const Color(0xFF000000));
                   },
-                  child: Container(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFE06767),
+                    backgroundColor: const Color(
+                      0xFFE06767,
+                    ).withValues(alpha: 0.1),
+                    side: BorderSide(
+                      color: const Color(0xFFE06767).withValues(alpha: 0.42),
+                    ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
-                      vertical: 6,
+                      vertical: 7,
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: Colors.red.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Text(
-                      'STOP',
-                      style: _labelStyle.copyWith(
-                        color: Colors.redAccent,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    minimumSize: const Size(0, 40),
+                    textStyle: GoogleFonts.ibmPlexSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
+                  child: const Text('Stop'),
                 ),
               ],
             ),
@@ -971,7 +1020,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 _rgbSliderRow(
                   'Speed',
                   _rgbSpeed,
-                  const Color(0xFF44DDFF),
+                  liquidAccent,
                   (v) {
                     setState(() {
                       _rgbSpeed = v;
@@ -986,7 +1035,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'PRESET COLORS',
+                    'Preset colors',
                     style: _tinyStyle.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -1019,9 +1068,9 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: compact
           ? Column(
               children: [
-                effectsContent(),
-                const SizedBox(height: 16),
                 configurationContent(),
+                const SizedBox(height: 16),
+                effectsContent(),
                 const SizedBox(height: 32),
               ],
             )
@@ -1073,10 +1122,10 @@ class _DashboardScreenState extends State<DashboardScreen>
             children: [
               Expanded(
                 child: Text(
-                  'Min: ${history.min.toStringAsFixed(0)}\u00B0  '
-                  'Max: ${history.max.toStringAsFixed(0)}\u00B0  '
-                  'Avg: ${history.average.toStringAsFixed(1)}\u00B0  '
-                  'StdDev: ${history.stdDev.toStringAsFixed(1)}',
+                  'Min ${history.min.toStringAsFixed(0)}° · '
+                  'Max ${history.max.toStringAsFixed(0)}° · '
+                  'Avg ${history.average.toStringAsFixed(1)}° · '
+                  'Std dev ${history.stdDev.toStringAsFixed(1)}',
                   style: _tinyStyle,
                 ),
               ),
@@ -1084,8 +1133,8 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           const SizedBox(height: 2),
           Text(
-            'Rate: ${thermal.ratePerSec >= 0 ? '+' : ''}${thermal.ratePerSec.toStringAsFixed(2)}C/s  '
-            'Delta: ${thermal.deltaFromStart >= 0 ? '+' : ''}${thermal.deltaFromStart.toStringAsFixed(1)}C from start'
+            'Rate ${thermal.ratePerSec >= 0 ? '+' : ''}${thermal.ratePerSec.toStringAsFixed(2)}°C/s · '
+            'Delta ${thermal.deltaFromStart >= 0 ? '+' : ''}${thermal.deltaFromStart.toStringAsFixed(1)}°C from start'
             '${thermal.secondsToCritical != null ? '  Critical in: ${thermal.secondsToCritical!.toStringAsFixed(0)}s' : ''}',
             style: _tinyStyle.copyWith(
               color: thermal.throttleLikely ? Colors.red : null,
@@ -1121,16 +1170,16 @@ class _DashboardScreenState extends State<DashboardScreen>
     switch (trend) {
       case ThermalTrend.rising:
         label = 'RISING';
-        color = Colors.orange;
+        color = const Color(0xFFE08A4D);
       case ThermalTrend.falling:
         label = 'FALLING';
-        color = Colors.greenAccent;
+        color = const Color(0xFF7BC47F);
       case ThermalTrend.stable:
         label = 'STABLE';
         color = Colors.white54;
       case ThermalTrend.spiking:
         label = 'SPIKING';
-        color = Colors.red;
+        color = const Color(0xFFE06767);
       case ThermalTrend.unknown:
         label = '---';
         color = Colors.white24;
@@ -1179,9 +1228,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 children: [
                   Text(
                     '$rpm',
-                    style: _bigValueStyle.copyWith(
-                      color: const Color(0xFF44DDFF),
-                    ),
+                    style: _bigValueStyle.copyWith(color: liquidAccent),
                   ),
                   Text('RPM', style: _tinyStyle),
                 ],
@@ -1200,7 +1247,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 children: [
                   Text(
                     '${efficiency.rpmPerDutyPercent.toStringAsFixed(0)}',
-                    style: _medValueStyle.copyWith(color: Colors.purple[200]),
+                    style: _medValueStyle.copyWith(color: Colors.white70),
                   ),
                   Text('RPM/1%', style: _tinyStyle),
                 ],
@@ -1209,20 +1256,20 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           const SizedBox(height: 4),
           Text(
-            'RPM  Min:${rpmHistory.min.toStringAsFixed(0)} '
-            'Max:${rpmHistory.max.toStringAsFixed(0)} '
-            'Avg:${rpmHistory.average.toStringAsFixed(0)}',
+            'RPM min ${rpmHistory.min.toStringAsFixed(0)} · '
+            'max ${rpmHistory.max.toStringAsFixed(0)} · '
+            'avg ${rpmHistory.average.toStringAsFixed(0)}',
             style: _tinyStyle,
           ),
           Text(
-            'Duty Min:${dutyHistory.min.toStringAsFixed(0)}% '
-            'Max:${dutyHistory.max.toStringAsFixed(0)}% '
-            'Avg:${dutyHistory.average.toStringAsFixed(1)}%  '
-            'Response: ~${efficiency.estimatedResponseMs}ms',
+            'Duty min ${dutyHistory.min.toStringAsFixed(0)}% · '
+            'max ${dutyHistory.max.toStringAsFixed(0)}% · '
+            'avg ${dutyHistory.average.toStringAsFixed(1)}% · '
+            'response ~${efficiency.estimatedResponseMs}ms',
             style: _tinyStyle,
           ),
           const SizedBox(height: 6),
-          _progressBar(duty / 100.0, const Color(0xFF44DDFF)),
+          _progressBar(duty / 100.0, liquidAccent),
         ],
       ),
     );
@@ -1287,10 +1334,18 @@ class _DashboardScreenState extends State<DashboardScreen>
         spacing: 24,
         runSpacing: 8,
         children: [
-          _statChip('CPU Peak', '${s.cpuTempPeak}C', _tempColor(s.cpuTempPeak)),
-          _statChip('GPU Peak', '${s.gpuTempPeak}C', _tempColor(s.gpuTempPeak)),
-          _statChip('F1 Peak', '${s.fan1RPMPeak} RPM', const Color(0xFF44DDFF)),
-          _statChip('F2 Peak', '${s.fan2RPMPeak} RPM', const Color(0xFF44DDFF)),
+          _statChip(
+            'CPU Peak',
+            '${s.cpuTempPeak}°C',
+            _tempColor(s.cpuTempPeak),
+          ),
+          _statChip(
+            'GPU Peak',
+            '${s.gpuTempPeak}°C',
+            _tempColor(s.gpuTempPeak),
+          ),
+          _statChip('F1 Peak', '${s.fan1RPMPeak} RPM', liquidAccent),
+          _statChip('F2 Peak', '${s.fan2RPMPeak} RPM', liquidAccent),
           _statChip(
             'Avg Latency',
             '${s.pollLatencyAvg.toStringAsFixed(1)}ms',
@@ -1324,6 +1379,226 @@ class _DashboardScreenState extends State<DashboardScreen>
   //  GCC-STYLE INDIVIDUAL FAN CONTROL HELPERS
   // ═══════════════════════════════════════════════════════════════
 
+  void _showCurvePointEditor() {
+    int curveIndex = 0;
+    int pointIndex = 1;
+
+    Color curveColor() =>
+        curveIndex == 0 ? const Color(0xFF7BC47F) : const Color(0xFFE0A45C);
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final points = curveIndex == 0
+                ? _customCpuPoints
+                : _customGpuPoints;
+            final point = points[pointIndex];
+            final endpoint = pointIndex == 0 || pointIndex == points.length - 1;
+            final minTemp = pointIndex == 0
+                ? 30
+                : points[pointIndex - 1].temp + 2;
+            final maxTemp = pointIndex == points.length - 1
+                ? 100
+                : points[pointIndex + 1].temp - 2;
+
+            void updatePoint({int? temp, int? duty}) {
+              final nextTemp = endpoint
+                  ? point.temp
+                  : (temp ?? point.temp).clamp(minTemp, maxTemp);
+              final nextDuty = (duty ?? point.duty).clamp(0, 100);
+              setState(() {
+                points[pointIndex] = FanCurvePoint(nextTemp, nextDuty);
+              });
+              if (_fanCtrl.mode == FanMode.curve) {
+                _applyActiveCurves();
+              }
+              setDialogState(() {});
+            }
+
+            Widget curveChip(String label, int index) {
+              final selected = curveIndex == index;
+              return ChoiceChip(
+                label: Text(label),
+                selected: selected,
+                onSelected: (_) {
+                  setDialogState(() {
+                    curveIndex = index;
+                  });
+                },
+                selectedColor: curveColor().withValues(alpha: 0.2),
+                backgroundColor: liquidSurfaceRaised,
+                side: BorderSide(
+                  color: selected
+                      ? curveColor().withValues(alpha: 0.55)
+                      : liquidBorder,
+                ),
+                labelStyle: GoogleFonts.ibmPlexSans(
+                  color: selected ? Colors.white : Colors.white70,
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              );
+            }
+
+            Widget pointChip(int index) {
+              final selected = pointIndex == index;
+              return ChoiceChip(
+                label: Text('Point ${index + 1}'),
+                selected: selected,
+                onSelected: (_) {
+                  setDialogState(() {
+                    pointIndex = index;
+                  });
+                },
+                selectedColor: liquidAccent.withValues(alpha: 0.18),
+                backgroundColor: liquidSurfaceRaised,
+                side: BorderSide(
+                  color: selected
+                      ? liquidAccent.withValues(alpha: 0.55)
+                      : liquidBorder,
+                ),
+                labelStyle: GoogleFonts.ibmPlexSans(
+                  color: selected ? Colors.white : Colors.white70,
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              );
+            }
+
+            return AlertDialog(
+              backgroundColor: liquidSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: liquidBorder.withValues(alpha: 0.8)),
+              ),
+              title: Text(
+                'Adjust curve points',
+                style: _titleStyle.copyWith(fontSize: 16),
+              ),
+              content: SizedBox(
+                width: math.min(
+                  420.0,
+                  MediaQuery.sizeOf(dialogContext).width - 48,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        curveChip('CPU curve', 0),
+                        curveChip('GPU curve', 1),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [for (int i = 0; i < 4; i++) pointChip(i)],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      '${curveIndex == 0 ? 'CPU' : 'GPU'} · point ${pointIndex + 1}',
+                      style: _labelStyle.copyWith(fontSize: 12),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 92,
+                          child: Text('Temperature', style: _tinyStyle),
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: point.temp.toDouble(),
+                            min: 30,
+                            max: 100,
+                            divisions: 70,
+                            activeColor: curveColor(),
+                            inactiveColor: liquidBorder.withValues(alpha: 0.55),
+                            onChanged: endpoint
+                                ? null
+                                : (value) => updatePoint(temp: value.round()),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 44,
+                          child: Text(
+                            '${point.temp}°C',
+                            textAlign: TextAlign.right,
+                            style: _monoStyle,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 92,
+                          child: Text('Fan duty', style: _tinyStyle),
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: point.duty.toDouble(),
+                            min: 0,
+                            max: 100,
+                            divisions: 100,
+                            activeColor: curveColor(),
+                            inactiveColor: liquidBorder.withValues(alpha: 0.55),
+                            onChanged: (value) =>
+                                updatePoint(duty: value.round()),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 44,
+                          child: Text(
+                            '${point.duty}%',
+                            textAlign: TextAlign.right,
+                            style: _monoStyle,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      endpoint
+                          ? 'Endpoint temperatures stay fixed at the curve boundaries.'
+                          : 'Temperature is constrained between ${minTemp}°C and ${maxTemp}°C so points cannot cross.',
+                      style: _tinyStyle.copyWith(color: Colors.white54),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text(
+                    'Done',
+                    style: TextStyle(color: liquidAccent),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _resetCustomCurves() {
+    setState(() {
+      _customCpuPoints = _defaultCurvePoints();
+      _customGpuPoints = _defaultCurvePoints();
+    });
+    if (_fanCtrl.mode == FanMode.curve) {
+      _applyActiveCurves();
+    }
+  }
+
   void _applyActiveCurves() {
     final cpuCurve = FanCurve(
       name: 'Custom CPU',
@@ -1338,29 +1613,59 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _presetModeButton(String label, bool active, VoidCallback onTap) {
-    const activeColor = Color(0xFF44DDFF);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: active
-              ? activeColor.withValues(alpha: 0.15)
-              : Colors.white.withValues(alpha: 0.03),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: active
-                ? activeColor.withValues(alpha: 0.5)
-                : Colors.white.withValues(alpha: 0.08),
-          ),
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: _labelStyle.copyWith(
-            fontSize: 11,
-            fontWeight: active ? FontWeight.bold : FontWeight.normal,
-            color: active ? Colors.white : Colors.white54,
+    const activeColor = liquidAccent;
+    final description = switch (label) {
+      'Automatic control' => 'Embedded controller manages cooling',
+      'Maximum speed' => 'Manual full-speed override',
+      'Apply custom curve' => 'Manual temperature map',
+      _ => 'Fan control mode',
+    };
+    return Semantics(
+      button: true,
+      label: '$label. $description',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+            decoration: BoxDecoration(
+              color: active
+                  ? activeColor.withValues(alpha: 0.13)
+                  : liquidSurfaceRaised,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: active
+                    ? activeColor.withValues(alpha: 0.48)
+                    : liquidBorder.withValues(alpha: 0.66),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: _labelStyle.copyWith(
+                    fontSize: 12,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    color: active ? Colors.white : Colors.white70,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  description,
+                  textAlign: TextAlign.center,
+                  style: _tinyStyle.copyWith(
+                    fontSize: 9.5,
+                    color: active
+                        ? liquidAccent
+                        : Colors.white.withValues(alpha: 0.45),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1370,7 +1675,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget _overrideChip(String label, int speed) {
     final active =
         _fanCtrl.mode == FanMode.fixed && _fanCtrl.fixedDuty == speed;
-    const activeColor = Color(0xFF44DDFF);
+    const activeColor = liquidAccent;
     return GestureDetector(
       onTap: () async {
         await _fanCtrl.setFixedDuty(speed);
@@ -1636,24 +1941,28 @@ class _DashboardScreenState extends State<DashboardScreen>
 
           // Temperature section
           Text(
-            'TEMPERATURES',
+            'Temperatures',
             style: _tinyStyle.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
           Row(
             children: [
-              Expanded(child: _sessionStatRow('CPU Peak', '${s.cpuTempPeak}C')),
+              Expanded(
+                child: _sessionStatRow('CPU Peak', '${s.cpuTempPeak}°C'),
+              ),
               Expanded(
                 child: _sessionStatRow(
                   'CPU Min',
-                  '${s.cpuTempMin == 999 ? '--' : s.cpuTempMin}C',
+                  '${s.cpuTempMin == 999 ? '--' : s.cpuTempMin}°C',
                 ),
               ),
-              Expanded(child: _sessionStatRow('GPU Peak', '${s.gpuTempPeak}C')),
+              Expanded(
+                child: _sessionStatRow('GPU Peak', '${s.gpuTempPeak}°C'),
+              ),
               Expanded(
                 child: _sessionStatRow(
                   'GPU Min',
-                  '${s.gpuTempMin == 999 ? '--' : s.gpuTempMin}C',
+                  '${s.gpuTempMin == 999 ? '--' : s.gpuTempMin}°C',
                 ),
               ),
             ],
@@ -1661,7 +1970,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           const SizedBox(height: 8),
 
           // Fan section
-          Text('FANS', style: _tinyStyle.copyWith(fontWeight: FontWeight.w600)),
+          Text('Fans', style: _tinyStyle.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Row(
             children: [
@@ -1683,7 +1992,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
           // Polling
           Text(
-            'POLLING',
+            'Polling',
             style: _tinyStyle.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
@@ -2166,7 +2475,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
           // AC vs Battery time
           Text(
-            'POWER SOURCE DISTRIBUTION',
+            'Power source distribution',
             style: _tinyStyle.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
@@ -2388,14 +2697,14 @@ class _DashboardScreenState extends State<DashboardScreen>
             'Fan1 RPM',
             _monitor.history.fan1RPM,
             ' RPM',
-            const Color(0xFF44DDFF),
+            liquidAccent,
           ),
           const SizedBox(height: 12),
           _sparkline(
             'Fan2 RPM',
             _monitor.history.fan2RPM,
             ' RPM',
-            const Color(0xFF44DDFF),
+            liquidAccent,
           ),
           const SizedBox(height: 12),
           _sparkline(
@@ -2467,6 +2776,31 @@ class _DashboardScreenState extends State<DashboardScreen>
   // ═══════════════════════════════════════════════════════════════
   //  KEYBOARD RGB HELPERS (combined from LiquidRGB)
   // ═══════════════════════════════════════════════════════════════
+
+  bool get _customCurvesAreDefault {
+    bool matches(List<FanCurvePoint> points) {
+      if (points.length != _defaultCurveTemplate.length) return false;
+      for (int i = 0; i < points.length; i++) {
+        if (points[i].temp != _defaultCurveTemplate[i].temp ||
+            points[i].duty != _defaultCurveTemplate[i].duty) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    return matches(_customCpuPoints) && matches(_customGpuPoints);
+  }
+
+  bool get _fanCurvesOverlap {
+    if (_customCpuPoints.length != _customGpuPoints.length) return false;
+    for (int i = 0; i < _customCpuPoints.length; i++) {
+      final cpu = _customCpuPoints[i];
+      final gpu = _customGpuPoints[i];
+      if (cpu.temp != gpu.temp || cpu.duty != gpu.duty) return false;
+    }
+    return true;
+  }
 
   void _stopRgbEffect() {
     _rgbTimer?.cancel();
@@ -2706,33 +3040,49 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _presetChip(Color color, String name) {
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _rgbR = color.red.toDouble();
-          _rgbG = color.green.toDouble();
-          _rgbB = color.blue.toDouble();
-          _rgbPreviewColor = color;
-        });
-        if (color == const Color(0xFF000000)) {
-          _stopRgbEffect();
-          _applyKeyboardColor(const Color(0xFF000000));
-        } else {
-          _startRgbEffect('Static');
-        }
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: color.withValues(alpha: 0.5), width: 1),
-        ),
-        child: Text(
-          name,
-          style: _tinyStyle.copyWith(
-            color: color == const Color(0xFF000000) ? Colors.white70 : color,
-            fontWeight: FontWeight.bold,
+    void applyPreset() {
+      setState(() {
+        _rgbR = color.red.toDouble();
+        _rgbG = color.green.toDouble();
+        _rgbB = color.blue.toDouble();
+        _rgbPreviewColor = color;
+      });
+      if (color == const Color(0xFF000000)) {
+        _stopRgbEffect();
+        _applyKeyboardColor(const Color(0xFF000000));
+      } else {
+        _startRgbEffect('Static');
+      }
+    }
+
+    return Semantics(
+      button: true,
+      label: 'Set keyboard color to $name',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: applyPreset,
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.13),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: color.withValues(alpha: 0.46),
+                width: 1,
+              ),
+            ),
+            child: Text(
+              name,
+              style: _tinyStyle.copyWith(
+                color: color == const Color(0xFF000000)
+                    ? Colors.white70
+                    : color,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ),
       ),
@@ -2741,44 +3091,54 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   Widget _effectButton(String effectName, IconData icon) {
     final active = _rgbRunning && _rgbEffect == effectName;
-    return GestureDetector(
-      onTap: () {
-        _startRgbEffect(effectName);
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: active
-              ? const Color(0xFF44DDFF).withValues(alpha: 0.15)
-              : Colors.white.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: active
-                ? const Color(0xFF44DDFF).withValues(alpha: 0.5)
-                : Colors.white.withValues(alpha: 0.1),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 14,
-              color: active ? const Color(0xFF44DDFF) : Colors.white54,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              effectName == 'ColorCycle'
-                  ? 'Color Cycle'
-                  : effectName == 'NeonPulse'
-                  ? 'Neon Pulse'
-                  : effectName,
-              style: _labelStyle.copyWith(
-                color: active ? Colors.white : Colors.white70,
-                fontSize: 11,
-                fontWeight: active ? FontWeight.bold : FontWeight.normal,
+    final label = effectName == 'ColorCycle'
+        ? 'Color Cycle'
+        : effectName == 'NeonPulse'
+        ? 'Neon Pulse'
+        : effectName;
+    return Semantics(
+      button: true,
+      selected: active,
+      label: 'Start $label keyboard effect',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            _startRgbEffect(effectName);
+          },
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            decoration: BoxDecoration(
+              color: active
+                  ? liquidAccent.withValues(alpha: 0.13)
+                  : liquidSurfaceRaised,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: active
+                    ? liquidAccent.withValues(alpha: 0.48)
+                    : liquidBorder.withValues(alpha: 0.66),
               ),
             ),
-          ],
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 15,
+                  color: active ? liquidAccent : Colors.white54,
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  label,
+                  style: _labelStyle.copyWith(
+                    color: active ? Colors.white : Colors.white70,
+                    fontSize: 11.5,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -2792,11 +3152,11 @@ class _DashboardScreenState extends State<DashboardScreen>
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        color: liquidSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: liquidBorder.withValues(alpha: 0.72)),
       ),
       child: child,
     );
@@ -2843,18 +3203,18 @@ class _DashboardScreenState extends State<DashboardScreen>
   // ═══════════════════════════════════════════════════════════════
 
   static Color _tempColor(int temp) {
-    if (temp < 50) return Colors.greenAccent;
-    if (temp < 70) return Colors.amber;
-    if (temp < 85) return Colors.orange;
-    return Colors.red;
+    if (temp < 50) return const Color(0xFF7BC47F);
+    if (temp < 70) return const Color(0xFFE0B35C);
+    if (temp < 85) return const Color(0xFFE08A4D);
+    return const Color(0xFFE06767);
   }
 
   static Color _batteryColor(int percent, bool charging) {
-    if (charging) return Colors.greenAccent;
-    if (percent > 60) return Colors.greenAccent;
-    if (percent > 30) return Colors.amber;
-    if (percent > 15) return Colors.orange;
-    return Colors.red;
+    if (charging) return const Color(0xFF7BC47F);
+    if (percent > 60) return const Color(0xFF7BC47F);
+    if (percent > 30) return const Color(0xFFE0B35C);
+    if (percent > 15) return const Color(0xFFE08A4D);
+    return const Color(0xFFE06767);
   }
 
   static String _fmtHex(int val) =>
@@ -2880,60 +3240,62 @@ class _DashboardScreenState extends State<DashboardScreen>
   //  TEXT STYLES
   // ═══════════════════════════════════════════════════════════════
 
-  TextStyle get _titleStyle => GoogleFonts.saira(
+  TextStyle get _titleStyle => GoogleFonts.ibmPlexSans(
     color: Colors.white,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: FontWeight.w700,
-    letterSpacing: 4,
+    letterSpacing: 0.1,
   );
 
-  TextStyle get _sectionStyle => GoogleFonts.saira(
-    color: Colors.white54,
-    fontSize: 11,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 2,
-  );
-
-  TextStyle get _headerStyle => GoogleFonts.saira(
-    color: Colors.white,
-    fontSize: 16,
-    fontWeight: FontWeight.w600,
-  );
-
-  TextStyle get _labelStyle => GoogleFonts.saira(
-    color: Colors.white70,
+  TextStyle get _sectionStyle => GoogleFonts.ibmPlexSans(
+    color: Colors.white60,
     fontSize: 12,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0.15,
+  );
+
+  TextStyle get _headerStyle => GoogleFonts.ibmPlexSans(
+    color: Colors.white,
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+  );
+
+  TextStyle get _labelStyle => GoogleFonts.ibmPlexSans(
+    color: Colors.white70,
+    fontSize: 12.5,
     fontWeight: FontWeight.w500,
   );
 
-  TextStyle get _bigValueStyle => GoogleFonts.saira(
+  TextStyle get _bigValueStyle => GoogleFonts.ibmPlexSans(
     color: Colors.white,
-    fontSize: 28,
+    fontSize: 29,
     fontWeight: FontWeight.w700,
     fontFeatures: const [FontFeature.tabularFigures()],
   );
 
-  TextStyle get _medValueStyle => GoogleFonts.saira(
+  TextStyle get _medValueStyle => GoogleFonts.ibmPlexSans(
     color: Colors.white70,
     fontSize: 18,
     fontWeight: FontWeight.w600,
     fontFeatures: const [FontFeature.tabularFigures()],
   );
 
-  TextStyle get _tinyStyle => GoogleFonts.saira(
-    color: Colors.white38,
-    fontSize: 9,
-    fontWeight: FontWeight.w400,
-  );
-
-  TextStyle get _monoStyle => GoogleFonts.sourceCodePro(
+  TextStyle get _tinyStyle => GoogleFonts.ibmPlexSans(
     color: Colors.white54,
     fontSize: 10,
     fontWeight: FontWeight.w400,
+    height: 1.35,
+  );
+
+  TextStyle get _monoStyle => GoogleFonts.ibmPlexMono(
+    color: Colors.white60,
+    fontSize: 10.5,
+    fontWeight: FontWeight.w400,
+    height: 1.3,
   );
 
   TextStyle get _mutedStyle =>
-      GoogleFonts.saira(color: Colors.white38, fontSize: 12);
+      GoogleFonts.ibmPlexSans(color: Colors.white54, fontSize: 12);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -3019,8 +3381,8 @@ class _CurvePainter extends CustomPainter {
     if (cpuPoints.isEmpty || gpuPoints.isEmpty) return;
 
     // Colors
-    const cpuColor = Color(0xFF66FF88); // Vibrant green
-    const gpuColor = Color(0xFFFF9933); // Vibrant orange
+    const cpuColor = Color(0xFF7BC47F);
+    const gpuColor = Color(0xFFE0A45C);
 
     // Background grid
     final gridPaint = Paint()
@@ -3054,9 +3416,15 @@ class _CurvePainter extends CustomPainter {
     canvas.drawPath(
       gpuPath,
       Paint()
-        ..color = gpuColor.withValues(alpha: selectedFanTab == 1 ? 0.9 : 0.3)
+        ..color = gpuColor.withValues(
+          alpha: selectedFanTab == 1
+              ? 0.95
+              : (selectedFanTab == -1 ? 0.72 : 0.34),
+        )
         ..style = PaintingStyle.stroke
-        ..strokeWidth = selectedFanTab == 1 ? 2.5 : 1.5
+        ..strokeWidth = selectedFanTab == 1
+            ? 2.5
+            : (selectedFanTab == -1 ? 3.4 : 1.5)
         ..strokeJoin = StrokeJoin.round,
     );
 
@@ -3074,9 +3442,15 @@ class _CurvePainter extends CustomPainter {
     canvas.drawPath(
       cpuPath,
       Paint()
-        ..color = cpuColor.withValues(alpha: selectedFanTab == 0 ? 0.9 : 0.3)
+        ..color = cpuColor.withValues(
+          alpha: selectedFanTab == 0
+              ? 0.95
+              : (selectedFanTab == -1 ? 0.72 : 0.34),
+        )
         ..style = PaintingStyle.stroke
-        ..strokeWidth = selectedFanTab == 0 ? 2.5 : 1.5
+        ..strokeWidth = selectedFanTab == 0
+            ? 2.5
+            : (selectedFanTab == -1 ? 1.8 : 1.5)
         ..strokeJoin = StrokeJoin.round,
     );
 
@@ -3091,7 +3465,11 @@ class _CurvePainter extends CustomPainter {
         Offset(x, y),
         isSelected ? 6 : 3,
         Paint()
-          ..color = gpuColor.withValues(alpha: selectedFanTab == 1 ? 1.0 : 0.4),
+          ..color = gpuColor.withValues(
+            alpha: selectedFanTab == 1
+                ? 1.0
+                : (selectedFanTab == -1 ? 0.78 : 0.42),
+          ),
       );
       if (isSelected) {
         canvas.drawCircle(
@@ -3116,7 +3494,11 @@ class _CurvePainter extends CustomPainter {
         Offset(x, y),
         isSelected ? 6 : 3,
         Paint()
-          ..color = cpuColor.withValues(alpha: selectedFanTab == 0 ? 1.0 : 0.4),
+          ..color = cpuColor.withValues(
+            alpha: selectedFanTab == 0
+                ? 1.0
+                : (selectedFanTab == -1 ? 0.78 : 0.42),
+          ),
       );
       if (isSelected) {
         canvas.drawCircle(
@@ -3161,8 +3543,8 @@ class _CurvePainter extends CustomPainter {
       textPainter.text = TextSpan(
         text: '${t}C',
         style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.3),
-          fontSize: 7,
+          color: Colors.white.withValues(alpha: 0.42),
+          fontSize: 8.5,
           fontFamily: 'monospace',
         ),
       );
@@ -3180,8 +3562,8 @@ class _CurvePainter extends CustomPainter {
       textPainter.text = TextSpan(
         text: '$d%',
         style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.3),
-          fontSize: 7,
+          color: Colors.white.withValues(alpha: 0.42),
+          fontSize: 8.5,
           fontFamily: 'monospace',
         ),
       );
