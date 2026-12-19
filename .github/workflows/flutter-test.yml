@@ -1,0 +1,23 @@
+name: Flutter test
+
+# The widget suite was red on main for an unknown length of time because
+# nothing ran it — a redesign changed the login copy and the stale expectations
+# failed silently. This workflow is the gate that prevents that class.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
