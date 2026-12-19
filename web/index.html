@@ -55,5 +55,27 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Accessibility: Flutter web renders to canvas and keeps its semantics
+    // tree opt-in behind a visually hidden 1x1px "flt-semantics-placeholder"
+    // button. Screen-reader users who never find that button get an empty
+    // page. Auto-activate it once the engine inserts it — for this demo the
+    // small semantics-tree cost is worth universal assistive-tech access.
+    (function () {
+      function enableSemantics() {
+        var placeholder = document.querySelector('flt-semantics-placeholder');
+        if (placeholder) {
+          placeholder.click();
+          return true;
+        }
+        return false;
+      }
+      if (enableSemantics()) return;
+      var observer = new MutationObserver(function () {
+        if (enableSemantics()) observer.disconnect();
+      });
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+    })();
+  </script>
 </body>
 </html>
