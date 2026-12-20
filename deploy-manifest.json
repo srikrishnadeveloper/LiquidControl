@@ -1,26 +1,6 @@
 {
- "flutter_service_worker.js": {
-  "sha": "57f27a3a708d76353401ba23cf2673f6c611f9ce",
-  "size": 784
- },
- "flutter_bootstrap.js": {
-  "sha": "0f84e9743736d21e6a75311ebfb5bac2aa516498",
-  "size": 14127
- },
- "index.html": {
-  "sha": "ea5f91f35e30dab0dba43f6fa5a103f7aa667293",
-  "size": 2146
- },
- "manifest.json": {
-  "sha": "2aafb6660c775369b788bd2ea2c221a5f7cb6145",
-  "size": 942
- },
- "main.dart.js": {
-  "sha": "5dc3a5c0c49584491e3a0d639a5f94c1c22baa23",
-  "size": 2316804
- },
  ".last_build_id": {
-  "sha": "32e9286bd566b5de1f615fd5d4189a9eb99d076b",
+  "sha": "004c713b2da618833cb111892e4448dc431e6094",
   "size": 32
  },
  "favicon.png": {
@@ -34,6 +14,30 @@
  "flutter.js.map": {
   "sha": "f5d8b85b7f6a512de0eedb62a190d4a6bd1c0e57",
   "size": 58794
+ },
+ "flutter_bootstrap.js": {
+  "sha": "d7df1640a5b9782ba9c4b642910897dbbfe14d01",
+  "size": 14126
+ },
+ "flutter_service_worker.js": {
+  "sha": "57f27a3a708d76353401ba23cf2673f6c611f9ce",
+  "size": 784
+ },
+ "index.html": {
+  "sha": "e2d01cae1ee11864ac1526c54549bdde60761d1d",
+  "size": 3930
+ },
+ "main.dart.js": {
+  "sha": "afb35af51c8bd688b71405c2d0e3457d4bcf2117",
+  "size": 2390522
+ },
+ "manifest.json": {
+  "sha": "188cc010d825a15f4727e93603bc342cebd80f80",
+  "size": 942
+ },
+ "og-image.png": {
+  "sha": "723112133ea682b98b5c425fa281c1036054edef",
+  "size": 24491
  },
  "version.json": {
   "sha": "ae08f4a820520e87a19b3ea66532be2c7e1cc772",
@@ -56,8 +60,8 @@
   "size": 2
  },
  "assets/fonts/MaterialIcons-Regular.otf": {
-  "sha": "95d66059908bfb9f4b625f785b526e0d2b5d9768",
-  "size": 4100
+  "sha": "594b26a55c73bd4ae84ff6c29072ce30c2ef4d51",
+  "size": 4632
  },
  "assets/shaders/stretch_effect.frag": {
   "sha": "4e55da261b4244de8c053cd64cc78c982dda1874",
@@ -66,6 +70,14 @@
  "assets/shaders/ink_sparkle.frag": {
   "sha": "62b1055b4fc0da06d112f4eb2449dd601d6daacc",
   "size": 8890
+ },
+ "canvaskit/canvaskit.js.symbols": {
+  "sha": "b20f7a32f18cee0897e85c6496432975f0c7f1ef",
+  "size": 1363368
+ },
+ "canvaskit/skwasm.js.symbols": {
+  "sha": "be6dd9381bd3a6109064482b6b4424f98609d28d",
+  "size": 1550388
  },
  "canvaskit/skwasm.wasm": {
   "sha": "ce5ac4b74e7ffd7390ca00dc947612f7fb762193",
@@ -83,6 +95,14 @@
   "sha": "9651a84e4ced41c0bd1c52c09abf24cba9806496",
   "size": 5232730
  },
+ "canvaskit/wimp.js.symbols": {
+  "sha": "5af882fbd9a763f448933ab0afe11e22d5ce7458",
+  "size": 1810678
+ },
+ "canvaskit/skwasm_heavy.js.symbols": {
+  "sha": "a4c225d65e71efe3d6212278cc809d29ce0096ed",
+  "size": 1682276
+ },
  "canvaskit/wimp.wasm": {
   "sha": "ffca7cfc5eab4ff6d38a5863ad8c91826ad78af8",
   "size": 3605233
@@ -99,6 +119,10 @@
   "sha": "ef4dc4dbd0fee5d34be09a4550cc7762eb77fd31",
   "size": 63987
  },
+ "canvaskit/chromium/canvaskit.js.symbols": {
+  "sha": "20a316af65e64886293ecd4733a135b0a27ebcf6",
+  "size": 1242746
+ },
  "canvaskit/chromium/canvaskit.js": {
   "sha": "da122c40fb2b778834e6bdb305d921d4ba6caf05",
   "size": 86270
@@ -106,6 +130,10 @@
  "canvaskit/chromium/canvaskit.wasm": {
   "sha": "9bb9abf77faca7bb0567e264e18a1707ea135bf3",
   "size": 5463539
+ },
+ "canvaskit/webparagraph/canvaskit.js.symbols": {
+  "sha": "6540642f4a80ce3ee347fb8945ad463b3ead0cfd",
+  "size": 967481
  },
  "canvaskit/webparagraph/canvaskit.js": {
   "sha": "58eedfc8a520363aa5c9a72eb69db0179e8d9906",
