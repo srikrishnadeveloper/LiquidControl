@@ -110,9 +110,9 @@ class SystemMonitor {
     this.pollInterval = const Duration(milliseconds: 500),
     int historyCapacity = 300,
     this.thermalThreshold = 85,
-  })  : _wmi = wmi,
-        history = SystemHistory(capacity: historyCapacity),
-        sessionStats = SessionStats();
+  }) : _wmi = wmi,
+       history = SystemHistory(capacity: historyCapacity),
+       sessionStats = SessionStats();
 
   /// Start polling.
   void start() {
@@ -146,29 +146,48 @@ class SystemMonitor {
 
     try {
       // Robust compatibility fallback: only query methods that actually exist on this specific device
-      final activeMethods = _batchMethods.where((m) => _wmi.availableMethods.contains(m)).toList();
+      final activeMethods = _batchMethods
+          .where((m) => _wmi.availableMethods.contains(m))
+          .toList();
       final results = await _wmi.batchRead(activeMethods);
       stopwatch.stop();
 
       if (results == null) {
+        final snapshot = SystemSnapshot(
+          sensorStateKnown: true,
+          pollDurationMs: stopwatch.elapsedMilliseconds,
+        );
+        _current = snapshot;
+        _snapshotCount++;
+        sessionStats.totalErrors++;
+        if (!_snapshotController.isClosed) {
+          _snapshotController.add(snapshot);
+        }
         _polling = false;
         return;
       }
 
+      // Core sensor methods must be present as unsigned WMI values. A missing
+      // method or sanitized batch failure is explicit sensor loss, not zero or
+      // all-ones telemetry.
+      final fan1InfoValid = results.containsKey('Fan1Info');
+      final fan2InfoValid = results.containsKey('Fan2Info');
+      final fan12RPMValid = results.containsKey('GetFan12RPM');
+
       // Parse Fan1Info: byte2=temp, byte1=duty%, byte0=maxDuty
-      final fan1Raw = results['Fan1Info'] ?? 0;
+      final fan1Raw = fan1InfoValid ? results['Fan1Info']! : 0;
       final fan1Temp = (fan1Raw >> 16) & 0xFF;
       final fan1Duty = (fan1Raw >> 8) & 0xFF;
       final fan1MaxDuty = fan1Raw & 0xFF;
 
       // Parse Fan2Info
-      final fan2Raw = results['Fan2Info'] ?? 0;
+      final fan2Raw = fan2InfoValid ? results['Fan2Info']! : 0;
       final fan2Temp = (fan2Raw >> 16) & 0xFF;
       final fan2Duty = (fan2Raw >> 8) & 0xFF;
       final fan2MaxDuty = fan2Raw & 0xFF;
 
       // Parse RPMs: upper16=fan1, lower16=fan2, RPM = raw * 16 (fix for G5 MF showing half RPM)
-      final rpmRaw = results['GetFan12RPM'] ?? 0;
+      final rpmRaw = fan12RPMValid ? results['GetFan12RPM']! : 0;
       final fan1RPM = ((rpmRaw >> 16) & 0xFFFF) * 16;
       final fan2RPM = (rpmRaw & 0xFFFF) * 16;
 
@@ -176,10 +195,9 @@ class SystemMonitor {
       final cpuDutyRaw = results['GetCPUFANDuty'] ?? 0;
       final gpuDutyRaw = results['GetVGA1FANDuty'] ?? 0;
 
-      // Auto mode detection
-      final autoMode = cpuDutyRaw == 0xFFFFFFFF ||
-          cpuDutyRaw == 4294967295 ||
-          cpuDutyRaw == -1;
+      // Auto mode detection. Batch failures are removed before this point, so
+      // the all-ones uint32 value is the only auto sentinel represented here.
+      final autoMode = cpuDutyRaw == 0xFFFFFFFF;
 
       final snapshot = SystemSnapshot(
         cpuTemp: fan1Temp,
@@ -200,29 +218,43 @@ class SystemMonitor {
         fan1InfoRaw: fan1Raw,
         fan2InfoRaw: fan2Raw,
         fan12RPMRaw: rpmRaw,
+        sensorStateKnown: true,
+        fan1InfoValid: fan1InfoValid,
+        fan2InfoValid: fan2InfoValid,
+        fan12RPMValid: fan12RPMValid,
         pollDurationMs: stopwatch.elapsedMilliseconds,
       );
 
       _current = snapshot;
       _snapshotCount++;
-      history.record(snapshot);
 
-      // Record first temps for delta tracking
-      _firstCpuTemp ??= fan1Temp;
-      _firstGpuTemp ??= fan2Temp;
+      if (snapshot.coreTelemetryValid) {
+        history.record(snapshot);
 
-      // Session statistics
-      sessionStats.recordSnapshot(snapshot,
-          thermalThreshold: thermalThreshold);
+        // Record first temps for delta tracking
+        _firstCpuTemp ??= fan1Temp;
+        _firstGpuTemp ??= fan2Temp;
 
-      // Thermal trend analysis
-      _analyzeThermalTrends();
+        // Session statistics
+        sessionStats.recordSnapshot(
+          snapshot,
+          thermalThreshold: thermalThreshold,
+        );
 
-      // Fan efficiency analysis
-      _analyzeFanEfficiency();
+        // Thermal trend analysis
+        _analyzeThermalTrends();
 
-      // Thermal event detection
-      _detectThermalEvents(snapshot);
+        // Fan efficiency analysis
+        _analyzeFanEfficiency();
+
+        // Thermal event detection
+        _detectThermalEvents(snapshot);
+      } else {
+        // Sensor loss is operational evidence, but it must not enter thermal,
+        // RPM, efficiency, or event analytics as if the zero-filled payload
+        // were measured hardware behavior.
+        sessionStats.totalErrors++;
+      }
 
       if (!_snapshotController.isClosed) {
         _snapshotController.add(snapshot);
@@ -339,14 +371,16 @@ class SystemMonitor {
     if (snap.cpuTemp >= thermalThreshold && !_cpuWasAboveThreshold) {
       _cpuWasAboveThreshold = true;
       sessionStats.recordThermalEvent(true);
-      _addThermalEvent(ThermalEvent(
-        timestamp: now,
-        sensor: 'CPU',
-        temperature: snap.cpuTemp,
-        type: 'threshold',
-        description:
-            'CPU temp crossed ${thermalThreshold}C (${snap.cpuTemp}C)',
-      ));
+      _addThermalEvent(
+        ThermalEvent(
+          timestamp: now,
+          sensor: 'CPU',
+          temperature: snap.cpuTemp,
+          type: 'threshold',
+          description:
+              'CPU temp crossed ${thermalThreshold}C (${snap.cpuTemp}C)',
+        ),
+      );
     } else if (snap.cpuTemp < thermalThreshold - 3) {
       _cpuWasAboveThreshold = false;
     }
@@ -355,14 +389,16 @@ class SystemMonitor {
     if (snap.gpuTemp >= thermalThreshold && !_gpuWasAboveThreshold) {
       _gpuWasAboveThreshold = true;
       sessionStats.recordThermalEvent(false);
-      _addThermalEvent(ThermalEvent(
-        timestamp: now,
-        sensor: 'GPU',
-        temperature: snap.gpuTemp,
-        type: 'threshold',
-        description:
-            'GPU temp crossed ${thermalThreshold}C (${snap.gpuTemp}C)',
-      ));
+      _addThermalEvent(
+        ThermalEvent(
+          timestamp: now,
+          sensor: 'GPU',
+          temperature: snap.gpuTemp,
+          type: 'threshold',
+          description:
+              'GPU temp crossed ${thermalThreshold}C (${snap.gpuTemp}C)',
+        ),
+      );
     } else if (snap.gpuTemp < thermalThreshold - 3) {
       _gpuWasAboveThreshold = false;
     }
@@ -371,27 +407,31 @@ class SystemMonitor {
     if (history.cpuTemp.length >= 2) {
       final prev = history.cpuTemp.valueAt(history.cpuTemp.length - 2);
       if ((snap.cpuTemp - prev).abs() > 5) {
-        _addThermalEvent(ThermalEvent(
-          timestamp: now,
-          sensor: 'CPU',
-          temperature: snap.cpuTemp,
-          type: 'spike',
-          description:
-              'CPU spike: ${prev.toInt()}C -> ${snap.cpuTemp}C (${snap.cpuTemp - prev.toInt() > 0 ? '+' : ''}${snap.cpuTemp - prev.toInt()}C)',
-        ));
+        _addThermalEvent(
+          ThermalEvent(
+            timestamp: now,
+            sensor: 'CPU',
+            temperature: snap.cpuTemp,
+            type: 'spike',
+            description:
+                'CPU spike: ${prev.toInt()}C -> ${snap.cpuTemp}C (${snap.cpuTemp - prev.toInt() > 0 ? '+' : ''}${snap.cpuTemp - prev.toInt()}C)',
+          ),
+        );
       }
     }
     if (history.gpuTemp.length >= 2) {
       final prev = history.gpuTemp.valueAt(history.gpuTemp.length - 2);
       if ((snap.gpuTemp - prev).abs() > 5) {
-        _addThermalEvent(ThermalEvent(
-          timestamp: now,
-          sensor: 'GPU',
-          temperature: snap.gpuTemp,
-          type: 'spike',
-          description:
-              'GPU spike: ${prev.toInt()}C -> ${snap.gpuTemp}C (${snap.gpuTemp - prev.toInt() > 0 ? '+' : ''}${snap.gpuTemp - prev.toInt()}C)',
-        ));
+        _addThermalEvent(
+          ThermalEvent(
+            timestamp: now,
+            sensor: 'GPU',
+            temperature: snap.gpuTemp,
+            type: 'spike',
+            description:
+                'GPU spike: ${prev.toInt()}C -> ${snap.gpuTemp}C (${snap.gpuTemp - prev.toInt() > 0 ? '+' : ''}${snap.gpuTemp - prev.toInt()}C)',
+          ),
+        );
       }
     }
 
@@ -402,15 +442,17 @@ class SystemMonitor {
           _thermalEvents.last.type != 'throttle' ||
           now.difference(_thermalEvents.last.timestamp).inSeconds > 30) {
         sessionStats.throttleDetections++;
-        _addThermalEvent(ThermalEvent(
-          timestamp: now,
-          sensor: _cpuThermal.throttleLikely ? 'CPU' : 'GPU',
-          temperature: _cpuThermal.throttleLikely
-              ? _current.cpuTemp
-              : _current.gpuTemp,
-          type: 'throttle',
-          description: 'Thermal throttling detected! Sustained >90C',
-        ));
+        _addThermalEvent(
+          ThermalEvent(
+            timestamp: now,
+            sensor: _cpuThermal.throttleLikely ? 'CPU' : 'GPU',
+            temperature: _cpuThermal.throttleLikely
+                ? _current.cpuTemp
+                : _current.gpuTemp,
+            type: 'throttle',
+            description: 'Thermal throttling detected! Sustained >90C',
+          ),
+        );
       }
     }
   }
@@ -424,14 +466,14 @@ class SystemMonitor {
 
   /// Analyze fan efficiency (RPM per duty%).
   void _analyzeFanEfficiency() {
-    _fan1Efficiency = _computeFanEfficiency(
-        history.fan1RPM, history.fan1Duty);
-    _fan2Efficiency = _computeFanEfficiency(
-        history.fan2RPM, history.fan2Duty);
+    _fan1Efficiency = _computeFanEfficiency(history.fan1RPM, history.fan1Duty);
+    _fan2Efficiency = _computeFanEfficiency(history.fan2RPM, history.fan2Duty);
   }
 
   FanEfficiency _computeFanEfficiency(
-      SensorHistory rpmHistory, SensorHistory dutyHistory) {
+    SensorHistory rpmHistory,
+    SensorHistory dutyHistory,
+  ) {
     if (rpmHistory.length < 2 || dutyHistory.length < 2) {
       return const FanEfficiency();
     }
@@ -440,8 +482,7 @@ class SystemMonitor {
     final currentDuty = dutyHistory.latest;
 
     // Current efficiency: RPM per 1% duty
-    final rpmPerDuty =
-        currentDuty > 0 ? currentRpm / currentDuty : 0.0;
+    final rpmPerDuty = currentDuty > 0 ? currentRpm / currentDuty : 0.0;
 
     // Average over history
     double totalRpmPerDuty = 0;
@@ -455,8 +496,9 @@ class SystemMonitor {
         validSamples++;
       }
     }
-    final avgRpmPerDuty =
-        validSamples > 0 ? totalRpmPerDuty / validSamples : 0.0;
+    final avgRpmPerDuty = validSamples > 0
+        ? totalRpmPerDuty / validSamples
+        : 0.0;
 
     // Estimate response time by finding how long RPM takes to settle after
     // duty changes (simplified — look at std dev of recent RPM)
@@ -471,7 +513,11 @@ class SystemMonitor {
       rpmStdDev = math.sqrt(sumSq / recentRpm.length);
     }
     // High stddev = still settling, estimate ~2s. Low = stable, ~500ms.
-    final estimatedResponseMs = rpmStdDev > 200 ? 2000 : rpmStdDev > 50 ? 1000 : 500;
+    final estimatedResponseMs = rpmStdDev > 200
+        ? 2000
+        : rpmStdDev > 50
+        ? 1000
+        : 500;
 
     return FanEfficiency(
       rpmPerDutyPercent: rpmPerDuty,

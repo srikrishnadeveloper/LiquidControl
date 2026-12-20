@@ -196,6 +196,8 @@ class _DashboardScreenState extends State<DashboardScreen>
             ],
           ),
         ),
+        if (_snap.sensorStateKnown && !_snap.coreTelemetryValid)
+          _sensorLossBanner(),
         // Tab content
         Expanded(
           child: TabBarView(
@@ -287,14 +289,30 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
           ],
           const Spacer(),
-          _headerStat('CPU', '${_snap.cpuTemp}°', _tempColor(_snap.cpuTemp)),
+          _headerStat(
+            'CPU',
+            _tempDisplay(_snap.cpuTemp, _snap.fan1InfoValid),
+            _tempDisplayColor(_snap.cpuTemp, _snap.fan1InfoValid),
+          ),
           SizedBox(width: compact ? 8 : 12),
-          _headerStat('GPU', '${_snap.gpuTemp}°', _tempColor(_snap.gpuTemp)),
+          _headerStat(
+            'GPU',
+            _tempDisplay(_snap.gpuTemp, _snap.fan2InfoValid),
+            _tempDisplayColor(_snap.gpuTemp, _snap.fan2InfoValid),
+          ),
           if (!compact) ...[
             const SizedBox(width: 12),
-            _headerStat('F1', '${_snap.fan1RPM}', liquidAccent),
+            _headerStat(
+              'F1',
+              _rpmDisplay(_snap.fan1RPM, _snap.fan12RPMValid),
+              _readingColor(_snap.fan12RPMValid),
+            ),
             const SizedBox(width: 12),
-            _headerStat('F2', '${_snap.fan2RPM}', liquidAccent),
+            _headerStat(
+              'F2',
+              _rpmDisplay(_snap.fan2RPM, _snap.fan12RPMValid),
+              _readingColor(_snap.fan12RPMValid),
+            ),
           ],
           SizedBox(width: compact ? 8 : 12),
           _headerStat(
@@ -316,6 +334,15 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
+  String _tempDisplay(int temp, bool valid) => valid ? '$temp°' : '--°';
+
+  String _rpmDisplay(int rpm, bool valid) => valid ? '$rpm' : '--';
+
+  Color _readingColor(bool valid) => valid ? liquidAccent : Colors.white38;
+
+  Color _tempDisplayColor(int temp, bool valid) =>
+      valid ? _tempColor(temp) : Colors.white38;
+
   Widget _headerStat(String label, String value, Color color) {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -331,6 +358,34 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
         Text(label, style: _tinyStyle.copyWith(fontSize: 8)),
       ],
+    );
+  }
+
+  Widget _sensorLossBanner() {
+    final thermalLoss = !_snap.thermalDataValid;
+    final missing = _snap.missingCoreSensorMethods.join(', ');
+    final message = thermalLoss
+        ? 'Thermal sensor data unavailable ($missing). Manual fan control returns to EC auto; current values are shown as --.'
+        : 'Fan RPM data unavailable ($missing). Current RPM is shown as -- while valid thermal data remains in use.';
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFF2A2118),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          const Icon(Icons.sensors_off, size: 16, color: Color(0xFFE0A24D)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: _tinyStyle.copyWith(
+                color: const Color(0xFFE8C997),
+                fontSize: 10,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -373,12 +428,14 @@ class _DashboardScreenState extends State<DashboardScreen>
               _snap.cpuTemp,
               _monitor.history.cpuTemp,
               _monitor.cpuThermal,
+              valid: _snap.fan1InfoValid,
             ),
             _tempCard(
               'GPU',
               _snap.gpuTemp,
               _monitor.history.gpuTemp,
               _monitor.gpuThermal,
+              valid: _snap.fan2InfoValid,
             ),
           ),
           const SizedBox(height: 16),
@@ -395,6 +452,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               _monitor.history.fan1RPM,
               _monitor.history.fan1Duty,
               _monitor.fan1Efficiency,
+              thermalValid: _snap.fan1InfoValid,
+              rpmValid: _snap.fan12RPMValid,
             ),
             _fanCard(
               'Fan 2 · GPU',
@@ -404,6 +463,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               _monitor.history.fan2RPM,
               _monitor.history.fan2Duty,
               _monitor.fan2Efficiency,
+              thermalValid: _snap.fan2InfoValid,
+              rpmValid: _snap.fan12RPMValid,
             ),
           ),
           const SizedBox(height: 16),
@@ -463,7 +524,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'CPU: ${_snap.cpuTemp}°C | ${_snap.fan1RPM} RPM',
+                          'CPU: ${_tempDisplay(_snap.cpuTemp, _snap.fan1InfoValid)}C | ${_rpmDisplay(_snap.fan1RPM, _snap.fan12RPMValid)} RPM',
                           style: _monoStyle.copyWith(fontSize: 11),
                         ),
                       ],
@@ -477,7 +538,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'GPU: ${_snap.gpuTemp}°C | ${_snap.fan2RPM} RPM',
+                          'GPU: ${_tempDisplay(_snap.gpuTemp, _snap.fan2InfoValid)}C | ${_rpmDisplay(_snap.fan2RPM, _snap.fan12RPMValid)} RPM',
                           style: _monoStyle.copyWith(fontSize: 11),
                         ),
                       ],
@@ -604,8 +665,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                             gpuPoints: _customGpuPoints,
                             selectedFanTab: _draggedCurveIndex ?? -1,
                             selectedNodeIndex: _draggedPointIndex ?? -1,
-                            cpuTemp: _snap.cpuTemp,
-                            gpuTemp: _snap.gpuTemp,
+                            cpuTemp: _snap.fan1InfoValid ? _snap.cpuTemp : -1,
+                            gpuTemp: _snap.fan2InfoValid ? _snap.gpuTemp : -1,
                           ),
                           size: Size.infinite,
                         ),
@@ -779,12 +840,16 @@ class _DashboardScreenState extends State<DashboardScreen>
               _monitor.fan1Efficiency,
               _snap.fan1RPM,
               _snap.fan1Duty,
+              thermalValid: _snap.fan1InfoValid,
+              rpmValid: _snap.fan12RPMValid,
             ),
             _fanEfficiencyCard(
               'Fan 2 · GPU',
               _monitor.fan2Efficiency,
               _snap.fan2RPM,
               _snap.fan2Duty,
+              thermalValid: _snap.fan2InfoValid,
+              rpmValid: _snap.fan12RPMValid,
             ),
           ),
           const SizedBox(height: 16),
@@ -1098,9 +1163,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     String label,
     int temp,
     SensorHistory history,
-    ThermalAnalysis thermal,
-  ) {
-    final color = _tempColor(temp);
+    ThermalAnalysis thermal, {
+    bool valid = true,
+  }) {
+    final color = valid ? _tempColor(temp) : Colors.white38;
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1112,7 +1178,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               _trendBadge(thermal.trend),
               const Spacer(),
               Text(
-                '$temp\u00B0C',
+                valid ? '$temp\u00B0C' : '--\u00B0C',
                 style: _bigValueStyle.copyWith(color: color),
               ),
             ],
@@ -1158,7 +1224,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
           ],
           const SizedBox(height: 8),
-          _progressBar(temp / 100.0, color),
+          _progressBar(valid ? temp / 100.0 : 0, color),
         ],
       ),
     );
@@ -1213,8 +1279,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     int maxDuty,
     SensorHistory rpmHistory,
     SensorHistory dutyHistory,
-    FanEfficiency efficiency,
-  ) {
+    FanEfficiency efficiency, {
+    bool thermalValid = true,
+    bool rpmValid = true,
+  }) {
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1227,8 +1295,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$rpm',
-                    style: _bigValueStyle.copyWith(color: liquidAccent),
+                    rpmValid ? '$rpm' : '--',
+                    style: _bigValueStyle.copyWith(
+                      color: rpmValid ? liquidAccent : Colors.white38,
+                    ),
                   ),
                   Text('RPM', style: _tinyStyle),
                 ],
@@ -1237,7 +1307,12 @@ class _DashboardScreenState extends State<DashboardScreen>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('$duty%', style: _medValueStyle),
+                  Text(
+                    thermalValid ? '$duty%' : '--%',
+                    style: _medValueStyle.copyWith(
+                      color: thermalValid ? null : Colors.white38,
+                    ),
+                  ),
                   Text('DUTY', style: _tinyStyle),
                 ],
               ),
@@ -1269,7 +1344,10 @@ class _DashboardScreenState extends State<DashboardScreen>
             style: _tinyStyle,
           ),
           const SizedBox(height: 6),
-          _progressBar(duty / 100.0, liquidAccent),
+          _progressBar(
+            thermalValid ? duty / 100.0 : 0,
+            thermalValid ? liquidAccent : Colors.white38,
+          ),
         ],
       ),
     );
@@ -1875,16 +1953,18 @@ class _DashboardScreenState extends State<DashboardScreen>
     String label,
     FanEfficiency eff,
     int rpm,
-    int duty,
-  ) {
+    int duty, {
+    bool thermalValid = true,
+    bool rpmValid = true,
+  }) {
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: _labelStyle),
           const Divider(height: 16, color: Colors.white12),
-          _insightRow('Current RPM', '$rpm'),
-          _insightRow('Current Duty', '$duty%'),
+          _insightRow('Current RPM', rpmValid ? '$rpm' : '--'),
+          _insightRow('Current Duty', thermalValid ? '$duty%' : '--'),
           _insightRow(
             'RPM per 1% Duty',
             eff.rpmPerDutyPercent.toStringAsFixed(1),
@@ -2683,14 +2763,14 @@ class _DashboardScreenState extends State<DashboardScreen>
             'CPU Temp',
             _monitor.history.cpuTemp,
             '\u00B0C',
-            _tempColor(_snap.cpuTemp),
+            _tempDisplayColor(_snap.cpuTemp, _snap.fan1InfoValid),
           ),
           const SizedBox(height: 12),
           _sparkline(
             'GPU Temp',
             _monitor.history.gpuTemp,
             '\u00B0C',
-            _tempColor(_snap.gpuTemp),
+            _tempDisplayColor(_snap.gpuTemp, _snap.fan2InfoValid),
           ),
           const SizedBox(height: 12),
           _sparkline(

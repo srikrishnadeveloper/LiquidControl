@@ -2,8 +2,9 @@ import 'dart:math' as math;
 
 /// Comprehensive system state snapshot from a single polling cycle.
 ///
-/// Every field is populated from WMI reads. All temperatures in Celsius,
-/// all RPMs already multiplied by 8, all duty percentages 0-100.
+/// Numeric fields are populated from WMI reads only when their validity flags
+/// are true. All temperatures in Celsius, all RPMs already multiplied by 16,
+/// all duty percentages 0-100.
 class SystemSnapshot {
   /// CPU temperature from Fan1Info byte2.
   final int cpuTemp;
@@ -11,10 +12,10 @@ class SystemSnapshot {
   /// GPU temperature from Fan2Info byte2.
   final int gpuTemp;
 
-  /// Fan 1 (CPU) speed in RPM = GetFan12RPM upper16 * 8.
+  /// Fan 1 (CPU) speed in RPM = GetFan12RPM upper16 * 16.
   final int fan1RPM;
 
-  /// Fan 2 (GPU) speed in RPM = GetFan12RPM lower16 * 8.
+  /// Fan 2 (GPU) speed in RPM = GetFan12RPM lower16 * 16.
   final int fan2RPM;
 
   /// Fan 1 EC-calculated duty percent from Fan1Info byte1.
@@ -59,6 +60,20 @@ class SystemSnapshot {
   /// Raw GetFan12RPM packed value.
   final int fan12RPMRaw;
 
+  /// Whether at least one sensor polling cycle has completed successfully or
+  /// failed explicitly. Before this is true, zero-filled values mean unknown,
+  /// not sensor loss.
+  final bool sensorStateKnown;
+
+  /// Whether Fan1Info was returned as valid unsigned WMI data.
+  final bool fan1InfoValid;
+
+  /// Whether Fan2Info was returned as valid unsigned WMI data.
+  final bool fan2InfoValid;
+
+  /// Whether GetFan12RPM was returned as valid unsigned WMI data.
+  final bool fan12RPMValid;
+
   /// Timestamp of this snapshot.
   final DateTime timestamp;
 
@@ -84,9 +99,26 @@ class SystemSnapshot {
     this.fan1InfoRaw = 0,
     this.fan2InfoRaw = 0,
     this.fan12RPMRaw = 0,
+    this.sensorStateKnown = false,
+    this.fan1InfoValid = false,
+    this.fan2InfoValid = false,
+    this.fan12RPMValid = false,
     this.pollDurationMs = 0,
     DateTime? timestamp,
   }) : timestamp = timestamp ?? DateTime.now();
+
+  /// Both temperature/duty payloads needed for safe thermal control.
+  bool get thermalDataValid => fan1InfoValid && fan2InfoValid;
+
+  /// All core sensor payloads needed for truthful telemetry history.
+  bool get coreTelemetryValid => thermalDataValid && fan12RPMValid;
+
+  /// Core methods whose data was absent or failed in this polling cycle.
+  List<String> get missingCoreSensorMethods => [
+    if (!fan1InfoValid) 'Fan1Info',
+    if (!fan2InfoValid) 'Fan2Info',
+    if (!fan12RPMValid) 'GetFan12RPM',
+  ];
 }
 
 /// Battery data snapshot from multiple WMI classes.
@@ -155,8 +187,10 @@ class BatterySnapshot {
   /// Battery health: fullCharged / designed * 100
   double get healthPercent {
     if (designedCapacityMWh <= 0 || fullChargedCapacityMWh <= 0) return 0;
-    return (fullChargedCapacityMWh / designedCapacityMWh * 100)
-        .clamp(0.0, 100.0);
+    return (fullChargedCapacityMWh / designedCapacityMWh * 100).clamp(
+      0.0,
+      100.0,
+    );
   }
 
   /// Wear level: 100 - health%
@@ -164,8 +198,10 @@ class BatterySnapshot {
 
   /// Capacity lost in Wh
   double get capacityLostWh =>
-      ((designedCapacityMWh - fullChargedCapacityMWh) / 1000.0)
-          .clamp(0.0, double.infinity);
+      ((designedCapacityMWh - fullChargedCapacityMWh) / 1000.0).clamp(
+        0.0,
+        double.infinity,
+      );
 
   /// Voltage in volts
   double get voltageV => voltageMV / 1000.0;
@@ -342,8 +378,8 @@ class SensorHistory {
   int _count = 0;
 
   SensorHistory({this.capacity = 300})
-      : _values = List<double>.filled(300, 0),
-        _timestamps = List<DateTime>.filled(300, DateTime.now());
+    : _values = List<double>.filled(300, 0),
+      _timestamps = List<DateTime>.filled(300, DateTime.now());
 
   /// Add a new sample.
   void add(double value) {
@@ -423,8 +459,7 @@ class SensorHistory {
   /// Get the last N samples as a list (newest last).
   List<double> lastN(int n) {
     final count = n.clamp(0, _count);
-    return List<double>.generate(
-        count, (i) => valueAt(_count - count + i));
+    return List<double>.generate(count, (i) => valueAt(_count - count + i));
   }
 
   /// Get all values as a list (oldest to newest).
@@ -455,18 +490,18 @@ class SystemHistory {
   final SensorHistory batteryDischargeRate;
 
   SystemHistory({int capacity = 300})
-      : cpuTemp = SensorHistory(capacity: capacity),
-        gpuTemp = SensorHistory(capacity: capacity),
-        fan1RPM = SensorHistory(capacity: capacity),
-        fan2RPM = SensorHistory(capacity: capacity),
-        fan1Duty = SensorHistory(capacity: capacity),
-        fan2Duty = SensorHistory(capacity: capacity),
-        pollLatency = SensorHistory(capacity: capacity),
-        batteryPercent = SensorHistory(capacity: capacity),
-        batteryVoltage = SensorHistory(capacity: capacity),
-        batteryPower = SensorHistory(capacity: capacity),
-        batteryChargeRate = SensorHistory(capacity: capacity),
-        batteryDischargeRate = SensorHistory(capacity: capacity);
+    : cpuTemp = SensorHistory(capacity: capacity),
+      gpuTemp = SensorHistory(capacity: capacity),
+      fan1RPM = SensorHistory(capacity: capacity),
+      fan2RPM = SensorHistory(capacity: capacity),
+      fan1Duty = SensorHistory(capacity: capacity),
+      fan2Duty = SensorHistory(capacity: capacity),
+      pollLatency = SensorHistory(capacity: capacity),
+      batteryPercent = SensorHistory(capacity: capacity),
+      batteryVoltage = SensorHistory(capacity: capacity),
+      batteryPower = SensorHistory(capacity: capacity),
+      batteryChargeRate = SensorHistory(capacity: capacity),
+      batteryDischargeRate = SensorHistory(capacity: capacity);
 
   /// Record a snapshot into all histories.
   void record(SystemSnapshot snap) {
@@ -665,40 +700,39 @@ class SessionStats {
   int safetyTrips;
 
   SessionStats({DateTime? start})
-      : sessionStart = start ?? DateTime.now(),
-        cpuTempPeak = 0,
-        gpuTempPeak = 0,
-        cpuTempMin = 999,
-        gpuTempMin = 999,
-        fan1RPMPeak = 0,
-        fan2RPMPeak = 0,
-        fan1DutyPeak = 0,
-        fan2DutyPeak = 0,
-        cpuThermalEvents = 0,
-        gpuThermalEvents = 0,
-        cpuTimeAboveThreshold = 0,
-        gpuTimeAboveThreshold = 0,
-        throttleDetections = 0,
-        totalEnergyConsumedWh = 0,
-        totalEnergyChargedWh = 0,
-        peakDischargePowerW = 0,
-        peakChargePowerW = 0,
-        avgPowerDrawW = 0,
-        powerSampleCount = 0,
-        _powerAccumulator = 0,
-        timeOnACSeconds = 0,
-        timeOnBatterySeconds = 0,
-        _lastWasAC = true,
-        totalPolls = 0,
-        totalErrors = 0,
-        pollLatencyPeak = 0,
-        pollLatencyAvg = 0,
-        _latencyAccumulator = 0,
-        totalFanWrites = 0,
-        safetyTrips = 0;
+    : sessionStart = start ?? DateTime.now(),
+      cpuTempPeak = 0,
+      gpuTempPeak = 0,
+      cpuTempMin = 999,
+      gpuTempMin = 999,
+      fan1RPMPeak = 0,
+      fan2RPMPeak = 0,
+      fan1DutyPeak = 0,
+      fan2DutyPeak = 0,
+      cpuThermalEvents = 0,
+      gpuThermalEvents = 0,
+      cpuTimeAboveThreshold = 0,
+      gpuTimeAboveThreshold = 0,
+      throttleDetections = 0,
+      totalEnergyConsumedWh = 0,
+      totalEnergyChargedWh = 0,
+      peakDischargePowerW = 0,
+      peakChargePowerW = 0,
+      avgPowerDrawW = 0,
+      powerSampleCount = 0,
+      _powerAccumulator = 0,
+      timeOnACSeconds = 0,
+      timeOnBatterySeconds = 0,
+      _lastWasAC = true,
+      totalPolls = 0,
+      totalErrors = 0,
+      pollLatencyPeak = 0,
+      pollLatencyAvg = 0,
+      _latencyAccumulator = 0,
+      totalFanWrites = 0,
+      safetyTrips = 0;
 
-  Duration get sessionDuration =>
-      DateTime.now().difference(sessionStart);
+  Duration get sessionDuration => DateTime.now().difference(sessionStart);
 
   /// Update with a new system snapshot.
   void recordSnapshot(SystemSnapshot snap, {int thermalThreshold = 85}) {

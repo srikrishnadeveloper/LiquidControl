@@ -117,10 +117,10 @@ class FanController {
     this.watchdogTimeout = const Duration(seconds: 30),
     FanCurve? cpuCurve,
     FanCurve? gpuCurve,
-  })  : _wmi = wmi,
-        _monitor = monitor,
-        _cpuCurve = cpuCurve ?? _defaultCpuCurve,
-        _gpuCurve = gpuCurve ?? _defaultGpuCurve;
+  }) : _wmi = wmi,
+       _monitor = monitor,
+       _cpuCurve = cpuCurve ?? _defaultCpuCurve,
+       _gpuCurve = gpuCurve ?? _defaultGpuCurve;
 
   /// Start the control loop. Listens to monitor snapshots and adjusts fans.
   void start() {
@@ -160,10 +160,11 @@ class FanController {
   /// Switch to auto mode (EC controls fans).
   Future<void> setAutoMode() async {
     _mode = FanMode.auto_;
-    _lastAppliedDuty = -1;
     _targetDuty = 0;
-    await _resetToAuto();
-    _statusMessage = 'Auto mode (EC controlled)';
+    final ok = await _resetToAuto();
+    _statusMessage = ok
+        ? 'Auto mode (EC controlled)'
+        : 'Auto reset failed; retrying';
   }
 
   /// Switch to fixed duty mode with exact percentage.
@@ -229,13 +230,33 @@ class FanController {
   Future<void> _controlCycle() async {
     if (!_wmi.isReady) return;
     final snap = _monitor.current;
+    if (!snap.sensorStateKnown) return;
+
+    // SENSOR-LOSS FAILSAFE: unavailable thermal reads are not zero-degree or
+    // all-ones evidence. Manual fan control cannot safely interpolate against
+    // unknown temperatures, so return control to the EC and retry if needed.
+    if (!snap.thermalDataValid) {
+      if (_mode != FanMode.auto_ || _lastAppliedDuty >= 0) {
+        final missing = snap.missingCoreSensorMethods.join(',');
+        final autoOk = await _resetToAuto();
+        if (autoOk) {
+          _mode = FanMode.auto_;
+          _statusMessage = 'Thermal sensor loss ($missing); EC auto restored';
+        } else {
+          _statusMessage =
+              'Thermal sensor loss ($missing); auto reset failed, retrying';
+        }
+      }
+      return;
+    }
 
     // SAFETY CHECK: critical temperature override
     if (snap.cpuTemp >= criticalTemp || snap.gpuTemp >= criticalTemp) {
       if (!_safetyTripped) {
         _safetyTripped = true;
         _monitor.sessionStats.safetyTrips++;
-        _statusMessage = 'CRITICAL TEMP! Resetting to auto. '
+        _statusMessage =
+            'CRITICAL TEMP! Resetting to auto. '
             'CPU:${snap.cpuTemp}C GPU:${snap.gpuTemp}C';
         // Stay in auto until the user explicitly chooses another mode. Leaving
         // the previous fixed/curve mode active here would re-enter manual fan
@@ -246,14 +267,17 @@ class FanController {
       // A single failed WMI write must not leave the fans stuck in manual mode.
       final autoOk = await _resetToAuto();
       if (!autoOk) {
-        _statusMessage = 'CRITICAL TEMP! Auto reset failed; retrying. '
+        _statusMessage =
+            'CRITICAL TEMP! Auto reset failed; retrying. '
             'CPU:${snap.cpuTemp}C GPU:${snap.gpuTemp}C';
       }
       return;
     }
 
     // Clear safety trip if temps are back to normal
-    if (_safetyTripped && snap.cpuTemp < criticalTemp - 5 && snap.gpuTemp < criticalTemp - 5) {
+    if (_safetyTripped &&
+        snap.cpuTemp < criticalTemp - 5 &&
+        snap.gpuTemp < criticalTemp - 5) {
       _safetyTripped = false;
       _statusMessage = 'Temps normal, resuming control';
     }
@@ -261,7 +285,11 @@ class FanController {
     // Apply control based on mode
     switch (_mode) {
       case FanMode.auto_:
-        // Nothing to do — EC controls fans
+        // A failed auto reset must not be reported as success or forgotten:
+        // while the EC may still be in manual mode, keep retrying the reset.
+        if (_lastAppliedDuty >= 0) {
+          await _resetToAuto();
+        }
         break;
 
       case FanMode.fixed:
@@ -288,8 +316,7 @@ class FanController {
     // Hysteresis: skip small duty changes, but prove WMI is still responsive
     // occasionally. Otherwise a stable fan speed would falsely trip the
     // no-successful-write watchdog after 30 seconds.
-    if (_lastAppliedDuty >= 0 &&
-        (duty - _lastAppliedDuty).abs() < hysteresis) {
+    if (_lastAppliedDuty >= 0 && (duty - _lastAppliedDuty).abs() < hysteresis) {
       final sinceSuccess = DateTime.now().difference(_lastSuccessfulWrite);
       if (sinceSuccess > watchdogTimeout ~/ 2 && await _wmi.ping()) {
         _lastSuccessfulWrite = DateTime.now();
@@ -336,7 +363,8 @@ class FanController {
     if (_mode == FanMode.auto_) return;
     final elapsed = DateTime.now().difference(_lastSuccessfulWrite);
     if (elapsed > watchdogTimeout) {
-      _statusMessage = 'Watchdog: no writes for ${elapsed.inSeconds}s, resetting to auto';
+      _statusMessage =
+          'Watchdog: no writes for ${elapsed.inSeconds}s, resetting to auto';
       _resetToAuto();
       _mode = FanMode.auto_;
     }
@@ -345,11 +373,12 @@ class FanController {
   /// Public: force reset to auto.
   Future<void> resetToAuto() async {
     _mode = FanMode.auto_;
-    _lastAppliedDuty = -1;
     _targetDuty = 0;
     _safetyTripped = false;
-    await _resetToAuto();
-    _statusMessage = 'Auto mode (EC controlled)';
+    final ok = await _resetToAuto();
+    _statusMessage = ok
+        ? 'Auto mode (EC controlled)'
+        : 'Auto reset failed; retrying';
   }
 
   /// Dispose: stop control loop, reset to auto.
@@ -387,82 +416,96 @@ class Profiles {
     name: 'Silent',
     description: 'Minimal noise. Fans run as slow as possible.',
     cpuPerformanceMode: 0,
-    cpuCurve: FanCurve(name: 'Silent CPU', points: [
-      FanCurvePoint(30, 20),
-      FanCurvePoint(50, 25),
-      FanCurvePoint(60, 30),
-      FanCurvePoint(70, 40),
-      FanCurvePoint(80, 55),
-      FanCurvePoint(90, 80),
-      FanCurvePoint(95, 100),
-    ]),
-    gpuCurve: FanCurve(name: 'Silent GPU', points: [
-      FanCurvePoint(30, 20),
-      FanCurvePoint(50, 25),
-      FanCurvePoint(60, 30),
-      FanCurvePoint(70, 45),
-      FanCurvePoint(80, 60),
-      FanCurvePoint(85, 80),
-      FanCurvePoint(90, 100),
-    ]),
+    cpuCurve: FanCurve(
+      name: 'Silent CPU',
+      points: [
+        FanCurvePoint(30, 20),
+        FanCurvePoint(50, 25),
+        FanCurvePoint(60, 30),
+        FanCurvePoint(70, 40),
+        FanCurvePoint(80, 55),
+        FanCurvePoint(90, 80),
+        FanCurvePoint(95, 100),
+      ],
+    ),
+    gpuCurve: FanCurve(
+      name: 'Silent GPU',
+      points: [
+        FanCurvePoint(30, 20),
+        FanCurvePoint(50, 25),
+        FanCurvePoint(60, 30),
+        FanCurvePoint(70, 45),
+        FanCurvePoint(80, 60),
+        FanCurvePoint(85, 80),
+        FanCurvePoint(90, 100),
+      ],
+    ),
   );
 
   static const balanced = PerformanceProfile(
     name: 'Balanced',
     description: 'Good balance between noise and thermals.',
     cpuPerformanceMode: 0,
-    cpuCurve: FanCurve(name: 'Balanced CPU', points: [
-      FanCurvePoint(30, 25),
-      FanCurvePoint(45, 30),
-      FanCurvePoint(55, 40),
-      FanCurvePoint(65, 55),
-      FanCurvePoint(75, 70),
-      FanCurvePoint(85, 90),
-      FanCurvePoint(95, 100),
-    ]),
-    gpuCurve: FanCurve(name: 'Balanced GPU', points: [
-      FanCurvePoint(30, 25),
-      FanCurvePoint(45, 30),
-      FanCurvePoint(55, 40),
-      FanCurvePoint(65, 55),
-      FanCurvePoint(75, 75),
-      FanCurvePoint(85, 95),
-      FanCurvePoint(90, 100),
-    ]),
+    cpuCurve: FanCurve(
+      name: 'Balanced CPU',
+      points: [
+        FanCurvePoint(30, 25),
+        FanCurvePoint(45, 30),
+        FanCurvePoint(55, 40),
+        FanCurvePoint(65, 55),
+        FanCurvePoint(75, 70),
+        FanCurvePoint(85, 90),
+        FanCurvePoint(95, 100),
+      ],
+    ),
+    gpuCurve: FanCurve(
+      name: 'Balanced GPU',
+      points: [
+        FanCurvePoint(30, 25),
+        FanCurvePoint(45, 30),
+        FanCurvePoint(55, 40),
+        FanCurvePoint(65, 55),
+        FanCurvePoint(75, 75),
+        FanCurvePoint(85, 95),
+        FanCurvePoint(90, 100),
+      ],
+    ),
   );
 
   static const performance = PerformanceProfile(
     name: 'Performance',
     description: 'Aggressive cooling for sustained workloads.',
     cpuPerformanceMode: 1,
-    cpuCurve: FanCurve(name: 'Perf CPU', points: [
-      FanCurvePoint(30, 35),
-      FanCurvePoint(45, 45),
-      FanCurvePoint(55, 60),
-      FanCurvePoint(65, 75),
-      FanCurvePoint(75, 90),
-      FanCurvePoint(80, 100),
-    ]),
-    gpuCurve: FanCurve(name: 'Perf GPU', points: [
-      FanCurvePoint(30, 35),
-      FanCurvePoint(45, 45),
-      FanCurvePoint(55, 60),
-      FanCurvePoint(65, 80),
-      FanCurvePoint(75, 95),
-      FanCurvePoint(80, 100),
-    ]),
+    cpuCurve: FanCurve(
+      name: 'Perf CPU',
+      points: [
+        FanCurvePoint(30, 35),
+        FanCurvePoint(45, 45),
+        FanCurvePoint(55, 60),
+        FanCurvePoint(65, 75),
+        FanCurvePoint(75, 90),
+        FanCurvePoint(80, 100),
+      ],
+    ),
+    gpuCurve: FanCurve(
+      name: 'Perf GPU',
+      points: [
+        FanCurvePoint(30, 35),
+        FanCurvePoint(45, 45),
+        FanCurvePoint(55, 60),
+        FanCurvePoint(65, 80),
+        FanCurvePoint(75, 95),
+        FanCurvePoint(80, 100),
+      ],
+    ),
   );
 
   static const beast = PerformanceProfile(
     name: 'Beast',
     description: 'Maximum cooling. All fans at full speed.',
     cpuPerformanceMode: 2,
-    cpuCurve: FanCurve(name: 'Beast CPU', points: [
-      FanCurvePoint(0, 100),
-    ]),
-    gpuCurve: FanCurve(name: 'Beast GPU', points: [
-      FanCurvePoint(0, 100),
-    ]),
+    cpuCurve: FanCurve(name: 'Beast CPU', points: [FanCurvePoint(0, 100)]),
+    gpuCurve: FanCurve(name: 'Beast GPU', points: [FanCurvePoint(0, 100)]),
   );
 
   static const all = [silent, balanced, performance, beast];

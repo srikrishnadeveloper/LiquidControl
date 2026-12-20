@@ -3,7 +3,23 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+
+/// PowerShell uses -1 as a per-method batch failure sentinel, while successful
+/// values are converted to unsigned uint32 integers. Keep only plausible uint32
+/// results so a transport failure can never be parsed as hardware telemetry.
+@visibleForTesting
+Map<String, int> sanitizeWmiBatchResults(Map<String, dynamic> results) {
+  final sanitized = <String, int>{};
+  for (final entry in results.entries) {
+    final raw = entry.value;
+    final value = raw is num ? raw.toInt() : null;
+    if (value != null && value >= 0 && value <= 0xFFFFFFFF) {
+      sanitized[entry.key] = value;
+    }
+  }
+  return sanitized;
+}
 
 /// Low-level WMI communication service using a persistent PowerShell process.
 ///
@@ -277,15 +293,23 @@ foreach ($line in $input) {
       _available = true;
       _ready = true;
       _availableMethods = [
-        'Fan1Info','Fan2Info','GetFan12RPM','GetCPUFANDuty','GetVGA1FANDuty',
-        'GetFANCount','GetFanStatus','GetCPUFANControl','GetCPUPerformance'
+        'Fan1Info',
+        'Fan2Info',
+        'GetFan12RPM',
+        'GetCPUFANDuty',
+        'GetVGA1FANDuty',
+        'GetFANCount',
+        'GetFanStatus',
+        'GetCPUFANControl',
+        'GetCPUPerformance',
       ];
       return true;
     }
 
     if (kIsWeb || !Platform.isWindows) {
       _available = false;
-      _lastError = 'Windows Clevo WMI is required. Build with --dart-define=LIQUID_DEMO=true for interface review.';
+      _lastError =
+          'Windows Clevo WMI is required. Build with --dart-define=LIQUID_DEMO=true for interface review.';
       return false;
     }
 
@@ -297,12 +321,20 @@ foreach ($line in $input) {
     try {
       // Run check script directly without writing executable PowerShell to
       // predictable temporary filenames.
-      final checkResult = await Process.run('powershell', [
-        '-NoProfile', '-NoLogo', '-ExecutionPolicy', 'Bypass',
-        '-EncodedCommand', _encodedPowerShell(_checkScript),
-      ]).timeout(const Duration(seconds: 15), onTimeout: () {
-        return ProcessResult(0, 1, 'HWTIMEOUT', '');
-      });
+      final checkResult =
+          await Process.run('powershell', [
+            '-NoProfile',
+            '-NoLogo',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-EncodedCommand',
+            _encodedPowerShell(_checkScript),
+          ]).timeout(
+            const Duration(seconds: 15),
+            onTimeout: () {
+              return ProcessResult(0, 1, 'HWTIMEOUT', '');
+            },
+          );
 
       final checkOutput = checkResult.stdout.toString().trim();
 
@@ -317,8 +349,10 @@ foreach ($line in $input) {
       // Parse available methods from HWREADY:method1,method2,...
       if (checkOutput.contains(':')) {
         final methodsStr = checkOutput.substring(checkOutput.indexOf(':') + 1);
-        _availableMethods =
-            methodsStr.split(',').where((s) => s.isNotEmpty).toList();
+        _availableMethods = methodsStr
+            .split(',')
+            .where((s) => s.isNotEmpty)
+            .toList();
       }
 
       // Start persistent command process
@@ -419,10 +453,13 @@ foreach ($line in $input) {
       _process!.stdin.writeln(cmd);
       await _process!.stdin.flush();
 
-      final result = await pending.future.timeout(_responseTimeout, onTimeout: () {
-        _totalErrors++;
-        return <String, dynamic>{'ok': false, 'error': 'Timeout'};
-      });
+      final result = await pending.future.timeout(
+        _responseTimeout,
+        onTimeout: () {
+          _totalErrors++;
+          return <String, dynamic>{'ok': false, 'error': 'Timeout'};
+        },
+      );
       return result;
     } catch (e) {
       _totalErrors++;
@@ -451,11 +488,18 @@ foreach ($line in $input) {
 
   /// Write a WMI method with uint32 data. Returns true on success.
   Future<bool> write(String method, int data) async {
-    if (!_ready || !_isValidMethodName(method) || data < 0 || data > 0xFFFFFFFF) return false;
+    if (!_ready ||
+        !_isValidMethodName(method) ||
+        data < 0 ||
+        data > 0xFFFFFFFF) {
+      return false;
+    }
     if (isDemoMode) {
       if (method == 'SetFanDuty') _demoDuty = data.clamp(0, 100);
       if (method == 'SetFanAutoDuty') _demoManualControl = data == 1;
-      if (method == 'SetCPUPerformance') _demoPerformanceMode = data.clamp(0, 2);
+      if (method == 'SetCPUPerformance') {
+        _demoPerformanceMode = data.clamp(0, 2);
+      }
       _totalWrites++;
       _lastSuccessfulRead = DateTime.now();
       return true;
@@ -483,17 +527,27 @@ foreach ($line in $input) {
           : (52 + slowWave * 4).round().clamp(30, 70);
       final coolingDelta = (duty - 52) * 0.055;
       final cpuTemp = (58 + slowWave * 2 - coolingDelta).round().clamp(35, 95);
-      final gpuTemp = (54 + math.cos(seconds / 10) * 1.7 - coolingDelta * 0.8).round().clamp(35, 95);
+      final gpuTemp = (54 + math.cos(seconds / 10) * 1.7 - coolingDelta * 0.8)
+          .round()
+          .clamp(35, 95);
       final fan1Duty = duty.clamp(0, 100);
       final fan2Duty = (duty - 4 + fastWave).round().clamp(20, 100);
-      final fan1RpmUnits = ((fan1Duty * 46 + fastWave * 90) / 16).round().clamp(0, 500);
-      final fan2RpmUnits = ((fan2Duty * 45 + slowWave * 80) / 16).round().clamp(0, 500);
+      final fan1RpmUnits = ((fan1Duty * 46 + fastWave * 90) / 16).round().clamp(
+        0,
+        500,
+      );
+      final fan2RpmUnits = ((fan2Duty * 45 + slowWave * 80) / 16).round().clamp(
+        0,
+        500,
+      );
       final fan1Raw = (cpuTemp << 16) | (fan1Duty << 8) | 100;
       final fan2Raw = (gpuTemp << 16) | (fan2Duty << 8) | 100;
       final rpmRaw = (fan1RpmUnits << 16) | fan2RpmUnits;
       // Keep review telemetry believable: real WMI round trips are measurable,
       // so simulated reads include a small variable latency as well.
-      await Future<void>.delayed(Duration(milliseconds: 10 + ((fastWave + 1) * 5).round()));
+      await Future<void>.delayed(
+        Duration(milliseconds: 10 + ((fastWave + 1) * 5).round()),
+      );
       return {
         'Fan1Info': fan1Raw,
         'Fan2Info': fan2Raw,
@@ -506,7 +560,12 @@ foreach ($line in $input) {
         'GetCPUPerformance': _demoPerformanceMode,
       };
     }
-    if (!_ready || methods.isEmpty || methods.length > 100 || !methods.every(_isValidMethodName)) return null;
+    if (!_ready ||
+        methods.isEmpty ||
+        methods.length > 100 ||
+        !methods.every(_isValidMethodName)) {
+      return null;
+    }
     final seq = ++_seqCounter;
     final methodStr = methods.join(',');
     final resp = await _sendRaw('BATCH:$seq:$methodStr');
@@ -520,7 +579,7 @@ foreach ($line in $input) {
     final results = resp['results'] as Map<String, dynamic>?;
     if (results == null) return null;
 
-    return results.map((k, v) => MapEntry(k, (v as num).toInt()));
+    return sanitizeWmiBatchResults(results);
   }
 
   /// Read battery data from multiple WMI classes in one round-trip.

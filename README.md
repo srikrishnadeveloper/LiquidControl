@@ -143,6 +143,10 @@ To assert manual control, you must execute the following protocol sequence:
 2. **Apply Manual Duty Cycle:** Write a duty percentage (`20` to `100`) to `SetFanDuty`. The EC will immediately scale the PWM duty cycle for both fans to match your target.
 3. **Re-engage EC Auto Loop:** When returning the system to default states or closing the app, write `0` to `SetFanAutoDuty`. The EC will instantly resume automatic temperature tracking.
 
+### C. Sensor-loss fail-safe
+
+A failed batch read is not telemetry. The PowerShell bridge encodes per-method invocation failure as `-1`; LiquidControl discards that sentinel instead of unpacking it as `255°C` or all-ones RPM data. If `Fan1Info` or `Fan2Info` is unavailable while manual fan control is active, the controller deliberately writes `SetFanAutoDuty(0)` and keeps retrying that reset if the write fails rather than interpolating a fan curve against unknown temperatures or falsely reporting that EC automatic control was restored. Primary current-value surfaces show `--` for unavailable core telemetry, and incomplete sensor frames are kept out of thermal/RPM history and efficiency analytics.
+
 ---
 
 # 4. Interactive Drag-and-Drop Curve Mathematics
