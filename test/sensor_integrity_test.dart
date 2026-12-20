@@ -174,12 +174,36 @@ void main() {
       expect(monitor.current.fan2Duty, 46);
       expect(monitor.current.fan1RPM, 3200);
       expect(monitor.current.fan2RPM, 2880);
+      expect(monitor.current.cpuFanDutyValid, isFalse);
+      expect(monitor.current.autoMode, isFalse);
       expect(monitor.history.cpuTemp.length, 1);
       expect(monitor.sessionStats.totalErrors, 0);
 
       monitor.dispose();
     },
   );
+
+  test('a valid all-ones CPU duty read is explicit EC auto evidence', () async {
+    final rpmUnits = (200 << 16) | 180;
+    final wmi = FakeWmiService({
+      'Fan1Info': packedFanInfo(58, 50),
+      'Fan2Info': packedFanInfo(54, 46),
+      'GetFan12RPM': rpmUnits,
+      'GetCPUFANDuty': 0xFFFFFFFF,
+    });
+    final monitor = SystemMonitor(
+      wmi: wmi,
+      pollInterval: const Duration(seconds: 30),
+    );
+
+    monitor.start();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(monitor.current.cpuFanDutyValid, isTrue);
+    expect(monitor.current.autoMode, isTrue);
+
+    monitor.dispose();
+  });
 
   test(
     'thermal sensor loss resets manual fan control to EC auto without fake duty writes',

@@ -39,6 +39,10 @@ class SystemSnapshot {
   /// Raw GetVGA1FANDuty value.
   final int gpuFanDutyRaw;
 
+  /// Whether GetCPUFANDuty was returned as valid unsigned WMI data. Without
+  /// this bit the EC auto/manual state is unknown, not manually controlled.
+  final bool cpuFanDutyValid;
+
   /// GetFanStatus raw value.
   final int fanStatusRaw;
 
@@ -92,6 +96,7 @@ class SystemSnapshot {
     this.autoMode = true,
     this.cpuFanDutyRaw = 0,
     this.gpuFanDutyRaw = 0,
+    this.cpuFanDutyValid = false,
     this.fanStatusRaw = 0,
     this.fanCount = 0,
     this.cpuFanControlRaw = 0,

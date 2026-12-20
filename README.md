@@ -145,7 +145,7 @@ To assert manual control, you must execute the following protocol sequence:
 
 ### C. Sensor-loss fail-safe
 
-A failed batch read is not telemetry. The PowerShell bridge encodes per-method invocation failure as `-1`; LiquidControl discards that sentinel instead of unpacking it as `255°C` or all-ones RPM data. If `Fan1Info` or `Fan2Info` is unavailable while manual fan control is active, the controller deliberately writes `SetFanAutoDuty(0)` and keeps retrying that reset if the write fails rather than interpolating a fan curve against unknown temperatures or falsely reporting that EC automatic control was restored. Primary current-value surfaces show `--` for unavailable core telemetry, and incomplete sensor frames are kept out of thermal/RPM history and efficiency analytics.
+A failed batch read is not telemetry. The PowerShell bridge encodes per-method invocation failure as `-1`; LiquidControl discards that sentinel instead of unpacking it as `255°C` or all-ones RPM data. If `Fan1Info` or `Fan2Info` is unavailable while manual fan control is active, the controller deliberately writes `SetFanAutoDuty(0)` and keeps retrying that reset if the write fails rather than interpolating a fan curve against unknown temperatures or falsely reporting that EC automatic control was restored. Primary current-value surfaces show `--` for unavailable core telemetry, and incomplete sensor frames are kept out of thermal/RPM history and efficiency analytics. A missing or failed `GetCPUFANDuty` read is displayed as `MODE --` rather than guessed as either manual or automatic control.
 
 ---
 

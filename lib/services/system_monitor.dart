@@ -192,7 +192,8 @@ class SystemMonitor {
       final fan2RPM = (rpmRaw & 0xFFFF) * 16;
 
       // Fan duty raw values (0xFFFFFFFF = auto mode)
-      final cpuDutyRaw = results['GetCPUFANDuty'] ?? 0;
+      final cpuFanDutyValid = results.containsKey('GetCPUFANDuty');
+      final cpuDutyRaw = cpuFanDutyValid ? results['GetCPUFANDuty']! : 0;
       final gpuDutyRaw = results['GetVGA1FANDuty'] ?? 0;
 
       // Auto mode detection. Batch failures are removed before this point, so
@@ -210,6 +211,7 @@ class SystemMonitor {
         fan2MaxDuty: fan2MaxDuty,
         autoMode: autoMode,
         cpuFanDutyRaw: cpuDutyRaw,
+        cpuFanDutyValid: cpuFanDutyValid,
         gpuFanDutyRaw: gpuDutyRaw,
         fanStatusRaw: results['GetFanStatus'] ?? 0,
         fanCount: results['GetFANCount'] ?? 0,

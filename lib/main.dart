@@ -3243,9 +3243,18 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _statusBadge() {
-    final isAuto = _snap.autoMode;
-    final color = isAuto ? Colors.greenAccent : Colors.amber;
-    final label = isAuto ? 'AUTO' : _fanCtrl.mode.name.toUpperCase();
+    final modeKnown = _snap.cpuFanDutyValid;
+    final isAuto = modeKnown && _snap.autoMode;
+    final color = !modeKnown
+        ? Colors.white38
+        : isAuto
+        ? Colors.greenAccent
+        : Colors.amber;
+    final label = !modeKnown
+        ? 'MODE --'
+        : isAuto
+        ? 'AUTO'
+        : _fanCtrl.mode.name.toUpperCase();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
