@@ -88,5 +88,42 @@
       observer.observe(document.documentElement, { childList: true, subtree: true });
     })();
   </script>
+  <script>
+    // Accessibility: Flutter's web engine exposes scrollable semantics as
+    // overflowed DOM nodes, but text-only scroll panels have no focusable
+    // descendant in browsers that do not implicitly focus scroll containers.
+    // Give only those overflowing panels an explicit tab stop; scroll regions
+    // containing controls already become scrollable once focus enters them.
+    (function () {
+      var focusableSelector = 'a[href], button, input, select, textarea, [tabindex], [role="button"], [role="tab"], [role="slider"], [role="textbox"], [role="link"]';
+
+      function repairScrollableSemantics() {
+        document.querySelectorAll('flt-semantics').forEach(function (node) {
+          var style = window.getComputedStyle(node);
+          var vertical = style.overflowY === 'scroll' || style.overflowY === 'auto';
+          var horizontal = style.overflowX === 'scroll' || style.overflowX === 'auto';
+          var overflows = (vertical && node.scrollHeight > node.clientHeight + 1) ||
+            (horizontal && node.scrollWidth > node.clientWidth + 1);
+          var hasFocusableDescendant = node.querySelector(focusableSelector) !== null;
+          var managed = node.getAttribute('data-lc-scroll-tabstop') === 'true';
+
+          if (overflows && !hasFocusableDescendant) {
+            if (!node.hasAttribute('tabindex')) {
+              node.setAttribute('tabindex', '0');
+              node.setAttribute('data-lc-scroll-tabstop', 'true');
+            }
+          } else if (managed && document.activeElement !== node) {
+            node.removeAttribute('tabindex');
+            node.removeAttribute('data-lc-scroll-tabstop');
+          }
+        });
+      }
+
+      var scrollObserver = new MutationObserver(repairScrollableSemantics);
+      scrollObserver.observe(document.documentElement, { childList: true, subtree: true });
+      window.addEventListener('resize', repairScrollableSemantics);
+      repairScrollableSemantics();
+    })();
+  </script>
 </body>
 </html>
