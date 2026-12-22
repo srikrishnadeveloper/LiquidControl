@@ -17,6 +17,7 @@
     the `--base-href` argument provided to `flutter build`.
   -->
   <base href="$FLUTTER_BASE_HREF">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="LiquidControl hardware-native fan and keyboard RGB control dashboard.">
@@ -55,9 +56,43 @@
 
   <title>LiquidControl</title>
   <link rel="manifest" href="manifest.json">
-  <style>html,body{margin:0;min-height:100%;background:#0B0F14;color:#E8EEF4;}</style>
+  <style>
+    html,body{margin:0;min-height:100%;background:#0B0F14;color:#E8EEF4;}
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+    .flutter-boot{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;box-sizing:border-box;padding:24px;background:radial-gradient(circle at 78% 16%,rgba(73,211,231,.13),transparent 30%),linear-gradient(145deg,#080c11 0%,#0b0f14 54%,#101820 100%);color:#e8eef4;transition:opacity .22s ease,visibility .22s ease;}
+    .flutter-boot.boot-hidden{opacity:0;visibility:hidden;pointer-events:none;}
+    .boot-panel{position:relative;width:min(420px,calc(100vw - 48px));box-sizing:border-box;padding:28px;border:1px solid rgba(108,221,238,.24);border-radius:24px;background:linear-gradient(180deg,rgba(20,31,40,.96),rgba(10,16,22,.96));box-shadow:0 28px 90px rgba(0,0,0,.46),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden;}
+    .boot-panel::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:linear-gradient(#6cddec,#e7b64f);}
+    .boot-instrument{display:flex;align-items:center;gap:8px;margin-bottom:24px;color:#6cddec;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;}
+    .boot-led{width:9px;height:9px;border-radius:50%;background:#6cddec;box-shadow:0 0 16px rgba(108,221,238,.9);}
+    .boot-ticks{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;height:28px;margin:0 0 22px;align-items:end;}
+    .boot-ticks span{display:block;border-radius:3px 3px 0 0;background:rgba(108,221,238,.2);}
+    .boot-ticks span:nth-child(3n){background:rgba(231,182,79,.42);}
+    .boot-ticks span:nth-child(1){height:35%}.boot-ticks span:nth-child(2){height:58%}.boot-ticks span:nth-child(3){height:42%}.boot-ticks span:nth-child(4){height:76%}.boot-ticks span:nth-child(5){height:54%}.boot-ticks span:nth-child(6){height:88%}.boot-ticks span:nth-child(7){height:62%}.boot-ticks span:nth-child(8){height:72%}.boot-ticks span:nth-child(9){height:48%}.boot-ticks span:nth-child(10){height:66%}
+    .boot-kicker{margin:0 0 7px;color:#8be5ef;font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;}
+    .boot-title{margin:0;color:#f4f8fb;font-size:clamp(30px,8vw,42px);line-height:1;letter-spacing:-.045em;}
+    .boot-copy{margin:13px 0 24px;color:#a9b8c4;font-size:14px;line-height:1.55;}
+    .boot-meter{height:7px;border-radius:999px;background:#1a2630;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.5);}
+    .boot-meter span{display:block;width:42%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#46c9dc,#e7b64f);animation:boot-scan 1.35s ease-in-out infinite;}
+    .boot-stage{min-height:18px;margin:13px 0 0;color:#d5e4ec;font-size:12px;font-weight:700;letter-spacing:.025em;}
+    .flutter-boot[data-boot-error="true"] .boot-meter span{width:100%;animation:none;background:#d56c5f;}
+    .flutter-boot[data-boot-error="true"] .boot-led{background:#d56c5f;box-shadow:0 0 16px rgba(213,108,95,.75);}
+    @keyframes boot-scan{0%{transform:translateX(-105%)}100%{transform:translateX(245%)}}
+    @media (prefers-reduced-motion:reduce){.flutter-boot{transition:none}.boot-meter span{animation:none;width:100%}}
+  </style>
 </head>
 <body>
+  <div class="flutter-boot" data-flutter-boot data-loading-label="Loading the control interface." data-engine-label="Initializing hardware telemetry engine." data-run-label="Opening the LiquidControl console." data-error-label="LiquidControl could not start. Reload to try again." role="status" aria-live="polite">
+    <section class="boot-panel" aria-label="LiquidControl startup">
+      <div class="boot-instrument"><span class="boot-led" aria-hidden="true"></span><span>control link</span></div>
+      <div class="boot-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <p class="boot-kicker">hardware telemetry</p>
+      <h1 class="boot-title">LiquidControl</h1>
+      <p class="boot-copy">Preparing the fan, thermal and lighting control console.</p>
+      <div class="boot-meter" aria-hidden="true"><span></span></div>
+      <p class="boot-stage" data-boot-stage>Loading the control interface.</p>
+    </section>
+  </div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
