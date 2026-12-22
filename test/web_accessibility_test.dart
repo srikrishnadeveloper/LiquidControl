@@ -11,5 +11,7 @@ void main() {
     expect(html, contains('querySelector(focusableSelector)'));
     expect(html, contains('MutationObserver'));
     expect(html, contains('resize'));
+    expect(html, contains("document.createElement('main')"));
+    expect(html, contains("main.id = 'app-main'"));
   });
 }

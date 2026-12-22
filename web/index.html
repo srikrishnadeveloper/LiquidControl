@@ -125,5 +125,31 @@
       repairScrollableSemantics();
     })();
   </script>
+  <script>
+    // Accessibility: axe and assistive technology expect page content inside
+    // a landmark, but Flutter appends its generated <flutter-view> directly to
+    // <body>. Move only that host into one nonvisual <main> landmark after it
+    // appears; this does not alter widgets, layout, copy, color, or behavior.
+    (function () {
+      var main = null;
+      function ensureLandmark() {
+        var host = document.querySelector('flutter-view');
+        if (!host) return false;
+        if (!main) {
+          main = document.createElement('main');
+          main.id = 'app-main';
+          main.setAttribute('aria-label', 'LiquidControl application');
+        }
+        if (!main.parentNode) document.body.appendChild(main);
+        if (host.parentNode !== main) main.appendChild(host);
+        return true;
+      }
+      if (ensureLandmark()) return;
+      var landmarkObserver = new MutationObserver(function () {
+        if (ensureLandmark()) landmarkObserver.disconnect();
+      });
+      landmarkObserver.observe(document.body, { childList: true });
+    })();
+  </script>
 </body>
 </html>
