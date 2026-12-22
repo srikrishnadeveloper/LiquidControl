@@ -262,9 +262,12 @@ class _DashboardScreenState extends State<DashboardScreen>
       color: liquidBackground,
       child: Row(
         children: [
-          Text(
-            'LiquidControl',
-            style: compact ? _titleStyle.copyWith(fontSize: 14) : _titleStyle,
+          Semantics(
+            header: true,
+            child: Text(
+              'LiquidControl',
+              style: compact ? _titleStyle.copyWith(fontSize: 14) : _titleStyle,
+            ),
           ),
           if (WmiService.isDemoMode) ...[
             SizedBox(width: compact ? 6 : 10),
