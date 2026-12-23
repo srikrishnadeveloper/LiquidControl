@@ -1549,6 +1549,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             }
 
             return AlertDialog(
+              semanticLabel: 'Adjust curve points dialog',
               backgroundColor: liquidSurface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -1594,16 +1595,24 @@ class _DashboardScreenState extends State<DashboardScreen>
                           child: Text('Temperature', style: _tinyStyle),
                         ),
                         Expanded(
-                          child: Slider(
-                            value: point.temp.toDouble(),
-                            min: 30,
-                            max: 100,
-                            divisions: 70,
-                            activeColor: curveColor(),
-                            inactiveColor: liquidBorder.withValues(alpha: 0.55),
-                            onChanged: endpoint
-                                ? null
-                                : (value) => updatePoint(temp: value.round()),
+                          child: MergeSemantics(
+                            child: Semantics(
+                              label:
+                                  '${curveIndex == 0 ? 'CPU' : 'GPU'} point ${pointIndex + 1} temperature slider',
+                              child: Slider(
+                                value: point.temp.toDouble(),
+                                min: 30,
+                                max: 100,
+                                divisions: 70,
+                                activeColor: curveColor(),
+                                inactiveColor:
+                                    liquidBorder.withValues(alpha: 0.55),
+                                onChanged: endpoint
+                                    ? null
+                                    : (value) =>
+                                        updatePoint(temp: value.round()),
+                              ),
+                            ),
                           ),
                         ),
                         SizedBox(
@@ -1623,15 +1632,22 @@ class _DashboardScreenState extends State<DashboardScreen>
                           child: Text('Fan duty', style: _tinyStyle),
                         ),
                         Expanded(
-                          child: Slider(
-                            value: point.duty.toDouble(),
-                            min: 0,
-                            max: 100,
-                            divisions: 100,
-                            activeColor: curveColor(),
-                            inactiveColor: liquidBorder.withValues(alpha: 0.55),
-                            onChanged: (value) =>
-                                updatePoint(duty: value.round()),
+                          child: MergeSemantics(
+                            child: Semantics(
+                              label:
+                                  '${curveIndex == 0 ? 'CPU' : 'GPU'} point ${pointIndex + 1} fan duty slider',
+                              child: Slider(
+                                value: point.duty.toDouble(),
+                                min: 0,
+                                max: 100,
+                                divisions: 100,
+                                activeColor: curveColor(),
+                                inactiveColor:
+                                    liquidBorder.withValues(alpha: 0.55),
+                                onChanged: (value) =>
+                                    updatePoint(duty: value.round()),
+                              ),
+                            ),
                           ),
                         ),
                         SizedBox(
@@ -1819,14 +1835,19 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
         ),
         Expanded(
-          child: Slider(
-            value: value.toDouble().clamp(0, 100),
-            min: 0,
-            max: 100,
-            divisions: 100,
-            activeColor: color,
-            inactiveColor: Colors.white12,
-            onChanged: (v) => onChanged(v.round()),
+          child: MergeSemantics(
+            child: Semantics(
+              label: '$label slider',
+              child: Slider(
+                value: value.toDouble().clamp(0, 100),
+                min: 0,
+                max: 100,
+                divisions: 100,
+                activeColor: color,
+                inactiveColor: Colors.white12,
+                onChanged: (v) => onChanged(v.round()),
+              ),
+            ),
           ),
         ),
         // Step Up Button
@@ -3100,14 +3121,19 @@ class _DashboardScreenState extends State<DashboardScreen>
           child: Text(label, style: _labelStyle.copyWith(fontSize: 11)),
         ),
         Expanded(
-          child: Slider(
-            value: value,
-            min: min,
-            max: max,
-            divisions: divisions ?? (max - min).round(),
-            activeColor: color,
-            inactiveColor: Colors.white12,
-            onChanged: onChanged,
+          child: MergeSemantics(
+            child: Semantics(
+              label: '$label slider',
+              child: Slider(
+                value: value,
+                min: min,
+                max: max,
+                divisions: divisions ?? (max - min).round(),
+                activeColor: color,
+                inactiveColor: Colors.white12,
+                onChanged: onChanged,
+              ),
+            ),
           ),
         ),
         SizedBox(
