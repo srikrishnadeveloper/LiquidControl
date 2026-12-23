@@ -2,6 +2,8 @@
 
 **An ultra-lightweight, hardware-native, and zero-dependency cooling and single-zone keyboard RGB control suite for Gigabyte G5 MF and all compatible Clevo-based laptop platforms.**
 
+**Live web demo:** [liquidcontrol.appwrite.network](https://liquidcontrol.appwrite.network) — interactive demo-mode walkthrough of the dashboard in the browser, no hardware access required.
+
 LiquidControl communicates directly with your laptop's low-level **Embedded Controller (EC)** through the native ACPI firmware via the **WMI (Windows Management Instrumentation) CLEVO_GET interface**. By utilizing native system hooks, it operates with **near-zero CPU and memory footprint**, completely replacing the heavy, resource-intensive, and often bloated OEM background software (such as Gigabyte Control Center).
 
 ---
