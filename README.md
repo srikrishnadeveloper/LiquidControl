@@ -21,6 +21,9 @@ This repository represents a unified, complete developer and power-user toolkit:
 The production dashboard is Windows-only because it communicates with the laptop through Clevo WMI. For documentation, portfolio review, and UI testing on non-Windows machines, the Flutter interface can be built in an explicit simulated-telemetry mode:
 
 ```bash
+git clone https://github.com/srikrishnadeveloper/LiquidControl.git
+cd LiquidControl
+flutter pub get
 flutter build web --release --dart-define=LIQUID_DEMO=true
 ```
 
